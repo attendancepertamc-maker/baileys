@@ -1,0 +1,128 @@
+name: Deploy to GCP Compute Engine
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gcp-production-deploy
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Run tests
+        run: npm test
+
+  deploy:
+    needs: test
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GCP_SSH_HOST: ${{ vars.GCP_SSH_HOST }}
+      GCP_SSH_USER: ${{ vars.GCP_SSH_USER }}
+      GCP_SSH_KNOWN_HOSTS: ${{ vars.GCP_SSH_KNOWN_HOSTS }}
+      GCP_APP_DIR: ${{ vars.GCP_APP_DIR }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Configure SSH
+        shell: bash
+        env:
+          GCP_SSH_PRIVATE_KEY: ${{ secrets.GCP_SSH_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+
+          for name in GCP_SSH_HOST GCP_SSH_USER GCP_SSH_KNOWN_HOSTS GCP_APP_DIR GCP_SSH_PRIVATE_KEY; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::Missing GitHub variable or secret: $name"
+              exit 1
+            fi
+          done
+
+          if [[ ! "$GCP_SSH_HOST" =~ ^[A-Za-z0-9.-]+$ ]]; then
+            echo "::error::GCP_SSH_HOST must be a hostname or IPv4 address"
+            exit 1
+          fi
+          if [[ ! "$GCP_SSH_USER" =~ ^[A-Za-z0-9_-]+$ ]]; then
+            echo "::error::GCP_SSH_USER contains unsupported characters"
+            exit 1
+          fi
+          if [[ ! "$GCP_APP_DIR" =~ ^/[A-Za-z0-9._/-]+$ || "$GCP_APP_DIR" == *..* ]]; then
+            echo "::error::GCP_APP_DIR must be a safe absolute path without '..'"
+            exit 1
+          fi
+
+          install -d -m 700 "$HOME/.ssh"
+          printf '%s\n' "$GCP_SSH_PRIVATE_KEY" > "$HOME/.ssh/gcp_deploy_key"
+          printf '%s\n' "$GCP_SSH_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+          chmod 600 "$HOME/.ssh/gcp_deploy_key" "$HOME/.ssh/known_hosts"
+          ssh-keygen -y -f "$HOME/.ssh/gcp_deploy_key" >/dev/null
+
+      - name: Create remote app directory
+        shell: bash
+        run: |
+          set -euo pipefail
+          ssh \
+            -i "$HOME/.ssh/gcp_deploy_key" \
+            -o IdentitiesOnly=yes \
+            -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \
+            "$GCP_SSH_USER@$GCP_SSH_HOST" \
+            "mkdir -p -- '$GCP_APP_DIR'"
+
+      - name: Sync application files
+        shell: bash
+        run: |
+          set -euo pipefail
+          rsync -az \
+            --exclude='.git/' \
+            --exclude='node_modules/' \
+            --exclude='.env' \
+            --exclude='coverage/' \
+            -e "ssh -i $HOME/.ssh/gcp_deploy_key -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$HOME/.ssh/known_hosts" \
+            ./ "$GCP_SSH_USER@$GCP_SSH_HOST:$GCP_APP_DIR/"
+
+      - name: Install production dependencies and reload PM2
+        shell: bash
+        run: |
+          set -euo pipefail
+          ssh \
+            -i "$HOME/.ssh/gcp_deploy_key" \
+            -o IdentitiesOnly=yes \
+            -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \
+            "$GCP_SSH_USER@$GCP_SSH_HOST" \
+            "GCP_APP_DIR='$GCP_APP_DIR' bash -l -s" <<'REMOTE_SCRIPT'
+          set -euo pipefail
+          cd "$GCP_APP_DIR"
+          if [[ ! -f .env ]]; then
+            echo "Missing remote .env file; configure it on the VM before deploying."
+            exit 1
+          fi
+          npm ci --omit=dev
+          if pm2 describe whatsapp-saas-portal >/dev/null 2>&1; then
+            pm2 reload whatsapp-saas-portal --update-env
+          else
+            pm2 start src/server.js --name whatsapp-saas-portal
+          fi
+          pm2 save
+          REMOTE_SCRIPT

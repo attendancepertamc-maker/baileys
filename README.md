@@ -59,3 +59,31 @@ Request yang tidak valid menghasilkan `400`, key hilang/tidak valid/dicabut `401
 - Baileys adalah library tidak resmi dan tidak berafiliasi dengan WhatsApp/Meta. Penggunaan dapat melanggar ketentuan layanan atau menyebabkan nomor dibatasi. Jangan mengirim pesan yang tidak diminta; patuhi persetujuan penerima dan aturan setempat. Pertimbangkan WhatsApp Business Platform resmi untuk kebutuhan produksi.
 
 Jalankan pengujian kecil dengan `npm test`.
+
+## Deploy ke GCP Compute Engine via GitHub Actions
+
+Workflow `.github/workflows/deploy-gcp.yml` menjalankan `npm test` sebelum deploy setiap push ke branch `main` (atau saat dijalankan manual dari branch `main`). Workflow mengirim file aplikasi ke VM dengan SSH, menjalankan `npm ci --omit=dev`, lalu memulai atau me-reload proses PM2 bernama `whatsapp-saas-portal`. File `.env` tidak pernah dikirim dari GitHub.
+
+### Persiapan VM
+
+- Siapkan VM Compute Engine dengan Node.js 20+, npm, `rsync`, dan PM2. Gunakan SSH user deploy non-root yang dapat menulis ke direktori aplikasi; pastikan Node.js/npm/PM2 tersedia pada login shell user tersebut.
+- Buat direktori aplikasi dan isi file `.env` langsung di VM. Atur kredensial MySQL, `SESSION_SECRET`, `AUTH_ENCRYPTION_KEY`, dan `APP_URL` di sana.
+- Pastikan VM dapat mengakses MySQL dan port aplikasi tersedia melalui reverse proxy HTTPS.
+- Konfigurasikan PM2 startup sekali untuk SSH user yang sama agar proses dipulihkan setelah reboot (`pm2 startup`, lalu jalankan perintah yang dicetak dan `pm2 save`).
+- Buat key khusus deploy, misalnya dengan `ssh-keygen -t ed25519 -C github-actions-deploy`. Saat diminta passphrase, tekan Enter dua kali agar workflow non-interaktif dapat menggunakannya. Tambahkan file `.pub` ke authorized keys melalui SSH user/OS Login GCP.
+- Batasi akses firewall SSH ke sumber runner yang Anda gunakan; jangan membuka port 22 ke seluruh internet hanya untuk workflow. GitHub-hosted runner memakai rentang IP yang berubah, jadi pertimbangkan runner dengan IP statis atau self-hosted runner.
+- Jangan pernah memasukkan private key ke repository. Simpan hanya sebagai GitHub Secret dan verifikasi fingerprint host VM sebelum menambahkan host key ke `GCP_SSH_KNOWN_HOSTS`.
+
+### GitHub Actions variables dan secrets
+
+Di **Settings → Secrets and variables → Actions** pada repository, tambahkan:
+
+| Nama | Jenis | Isi |
+| --- | --- | --- |
+| `GCP_SSH_HOST` | Variable | IP publik atau hostname VM |
+| `GCP_SSH_USER` | Variable | SSH user pada VM |
+| `GCP_SSH_KNOWN_HOSTS` | Variable | Baris host key VM untuk `known_hosts`; verifikasi fingerprint melalui GCP sebelum menyimpannya |
+| `GCP_APP_DIR` | Variable | Path absolut direktori aplikasi, misalnya `/home/deploy/whatsapp-saas-portal` |
+| `GCP_SSH_PRIVATE_KEY` | Secret | Private key SSH yang pasangannya ada di `authorized_keys` VM |
+
+Workflow menggunakan strict host-key checking; jangan menonaktifkannya. Setelah konfigurasi selesai, push ke `main`. Untuk mengirim pesan dari aplikasi lain, gunakan `https://<domain-portal>/api/messages`; domain tersebut harus diarahkan ke VM WA Portal, bukan hanya ke aplikasi pemanggil.
