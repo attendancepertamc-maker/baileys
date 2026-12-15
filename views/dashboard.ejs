@@ -75,6 +75,23 @@
   <h2>API key</h2>
   <p class="muted">Buat key terpisah untuk setiap aplikasi. Key penuh hanya ditampilkan sekali. Jaga rahasianya dan gunakan HTTPS.</p>
   <p>Endpoint: <code>POST /api/messages</code> — satu penerima per request, maksimal 5 request per menit per key.</p>
+  <div class="api-help">
+    <h3>Cara mengirim pesan dari aplikasi</h3>
+    <ol>
+      <li>Pastikan WhatsApp berstatus <strong>Terhubung</strong>, lalu buat API key di bawah.</li>
+      <li>Simpan key sebagai rahasia di aplikasi pemanggil; jangan masukkan ke URL atau source code.</li>
+      <li>Kirim request berikut. Ganti alamat server, key, nomor, dan isi pesan.</li>
+    </ol>
+    <pre class="api-example"><code>POST https://alamat-server-anda/api/messages
+Authorization: Bearer API_KEY_ANDA
+Content-Type: application/json
+
+{
+  "recipient": "+628123456789",
+  "body": "Pesan dari aplikasi"
+}</code></pre>
+    <p class="muted">Contoh respons berhasil: <code>{"status":"sent","messageId":123}</code>. Respons <code>401</code> berarti key salah/dicabut, <code>429</code> berarti batas tercapai, dan <code>503</code> berarti pesan tidak berhasil atau status penyimpanannya perlu diperiksa.</p>
+  </div>
   <form action="/dashboard/api-keys" method="post" class="stack" id="api-key-form">
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
     <label>Nama aplikasi/integrasi

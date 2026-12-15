@@ -90,6 +90,11 @@ small { color: #77847d; font-weight: 400; }
 .api-keys-card { margin-top: 20px; }
 .api-keys-card h3 { margin: 24px 0 10px; font-size: 16px; }
 .api-keys-card code { overflow-wrap: anywhere; }
+.api-help { margin: 18px 0; padding: 16px; border: 1px solid #e2eae5; border-radius: 8px; background: #f8faf8; }
+.api-help h3 { margin-top: 0; }
+.api-help ol { padding-left: 22px; color: #53625a; font-size: 14px; line-height: 1.6; }
+.api-example { overflow-x: auto; margin: 12px 0; padding: 14px; border-radius: 8px; background: #17231f; color: #f3f6f4; font-size: 12px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+.api-example code { color: inherit; }
 .api-key-reveal { margin-top: 16px; background: #edf7f2; color: #21624e; }
 .api-key-reveal p { margin: 0 0 10px; }
 .api-key-list { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
