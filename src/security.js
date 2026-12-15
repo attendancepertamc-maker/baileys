@@ -1,9 +1,23 @@
 import {
+	createHash,
 	createCipheriv,
 	createDecipheriv,
 	randomBytes,
 	timingSafeEqual
 } from 'node:crypto'
+
+export function generateApiKey() {
+	return `wsk_${randomBytes(32).toString('base64url')}`
+}
+
+export function hashApiKey(apiKey) {
+	return createHash('sha256').update(apiKey, 'utf8').digest('hex')
+}
+
+export function parseApiKeyAuthorization(value) {
+	const match = /^Bearer\s+(wsk_[A-Za-z0-9_-]{43})$/i.exec(value || '')
+	return match ? match[1] : null
+}
 
 export function encryptJson(value, key, associatedData = '') {
 	const iv = randomBytes(12)

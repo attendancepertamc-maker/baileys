@@ -70,6 +70,47 @@
     </div>
   <% } %>
 </section>
+<section class="card api-keys-card">
+  <p class="eyebrow">INTEGRASI</p>
+  <h2>API key</h2>
+  <p class="muted">Buat key terpisah untuk setiap aplikasi. Key penuh hanya ditampilkan sekali. Jaga rahasianya dan gunakan HTTPS.</p>
+  <p>Endpoint: <code>POST /api/messages</code> — satu penerima per request, maksimal 5 request per menit per key.</p>
+  <form action="/dashboard/api-keys" method="post" class="stack" id="api-key-form">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <label>Nama aplikasi/integrasi
+      <input type="text" name="label" minlength="2" maxlength="80" autocomplete="off" required>
+    </label>
+    <button class="button" type="submit">Buat API key</button>
+  </form>
+  <p id="api-key-feedback" class="alert alert-error" role="alert" hidden></p>
+  <div id="api-key-reveal" class="alert api-key-reveal" role="status" aria-live="polite" hidden>
+    <p>Salin key ini sekarang. Setelah ditutup, key penuh tidak dapat dilihat lagi.</p>
+    <code id="api-key-value"></code>
+    <div class="button-row">
+      <button class="button button-secondary" type="button" id="api-key-copy">Salin key</button>
+      <button class="button button-quiet" type="button" id="api-key-dismiss">Tutup</button>
+    </div>
+  </div>
+  <h3>Key aktif</h3>
+  <ul id="api-key-list" class="api-key-list">
+    <% if (apiKeys.length === 0) { %>
+      <li id="api-key-empty" class="muted">Belum ada API key.</li>
+    <% } %>
+    <% apiKeys.forEach(apiKey => { %>
+      <li class="api-key-item">
+        <div class="api-key-details">
+          <strong><%= apiKey.label %></strong>
+          <code><%= apiKey.key_prefix %>…</code>
+          <small>Dibuat <%= new Date(apiKey.created_at).toLocaleString('id-ID') %> · <%= apiKey.last_used_at ? `Terakhir digunakan ${new Date(apiKey.last_used_at).toLocaleString('id-ID')}` : 'Belum pernah digunakan' %></small>
+        </div>
+        <form action="/dashboard/api-keys/<%= apiKey.id %>/revoke" method="post">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <button class="button button-secondary" type="submit">Cabut</button>
+        </form>
+      </li>
+    <% }) %>
+  </ul>
+</section>
 <section class="notice-card">
   <strong>Catatan penggunaan</strong>
   <p>Baileys adalah library tidak resmi, bukan produk Meta. Penggunaan dapat melanggar ketentuan WhatsApp dan menyebabkan nomor dibatasi. Portal ini tidak menyediakan broadcast.</p>

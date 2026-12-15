@@ -1,9 +1,9 @@
 import app from './app.js'
 import { config } from './config.js'
-import { pool, assertDatabaseReady } from './db.js'
+import { pool, ensureDatabaseReady } from './db.js'
 import { restoreTenantConnections, shutdownWhatsAppConnections } from './whatsapp.js'
 
-await assertDatabaseReady()
+await ensureDatabaseReady()
 
 const server = app.listen(config.port, async () => {
 	console.log(`WhatsApp portal listening at ${config.appUrl}`)

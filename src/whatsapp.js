@@ -1,4 +1,4 @@
-import { BufferJSON, initAuthCreds } from '@whiskeysockets/baileys'
+import { BufferJSON, DisconnectReason, initAuthCreds } from '@whiskeysockets/baileys'
 import pino from 'pino'
 import QRCode from 'qrcode'
 import { pool } from './db.js'
@@ -6,9 +6,18 @@ import { config } from './config.js'
 import { decryptJson, encryptJson } from './security.js'
 
 const connections = new Map()
-const log = (message, error) => {
-	console.error(`[whatsapp] ${message}`, error?.message || '')
-}
+const log = (message, error) => console.error(
+	`[whatsapp] ${message}`,
+	error
+		? {
+			error: error.message,
+			statusCode: error.output?.statusCode,
+			reason: error.data?.reason,
+			code: error.data?.code,
+			text: error.data?.text
+		}
+		: ''
+)
 
 function createAuthState(storedState, tenantId) {
 	const state = storedState || { creds: initAuthCreds(), keys: {} }
@@ -95,7 +104,10 @@ export async function connectTenant(tenantId) {
 	const current = connections.get(id)
 	if (current && ['connecting', 'connected'].includes(current.status)) return
 
-	const entry = { status: 'connecting', qr: null, phone: null, error: null, socket: null }
+	console.info(`[whatsapp] Starting connection for tenant ${id}`)
+	const entry = {
+		status: 'connecting', qr: null, phone: null, error: null, socket: null, closed: false
+	}
 	connections.set(id, entry)
 
 	try {
@@ -122,9 +134,10 @@ export async function connectTenant(tenantId) {
 		})
 
 		socket.ev.on('connection.update', async update => {
-			if (connections.get(id) !== entry) return
+			if (connections.get(id) !== entry || entry.closed) return
 
 			if (update.qr) {
+				console.info(`[whatsapp] QR received for tenant ${id}`)
 				try {
 					entry.qr = await QRCode.toDataURL(update.qr)
 					entry.status = 'waiting_for_qr'
@@ -143,11 +156,42 @@ export async function connectTenant(tenantId) {
 			}
 
 			if (update.connection === 'close') {
-				entry.status = 'disconnected'
+				const disconnectError = update.lastDisconnect?.error
+				const statusCode = disconnectError?.output?.statusCode
+				log(`Connection closed for tenant ${id}`, disconnectError)
 				entry.qr = null
 				entry.socket = null
+				entry.closed = true
 				entry.error = 'Koneksi terputus. Coba hubungkan kembali.'
-				connections.delete(id)
+
+				if (statusCode === DisconnectReason.restartRequired) {
+					entry.status = 'connecting'
+					entry.error = null
+					try {
+						await saveCreds()
+						if (connections.get(id) === entry) {
+							entry.status = 'disconnected'
+							await connectTenant(tenantId)
+						}
+					} catch (error) {
+						log(`Failed to restart connection for tenant ${id}`, error)
+						entry.status = 'error'
+						entry.error = 'Koneksi WhatsApp gagal dilanjutkan. Klik Hubungkan untuk mencoba lagi.'
+						if (!connections.has(id)) connections.set(id, entry)
+					}
+					return
+				}
+
+				entry.status = 'disconnected'
+				if (statusCode === DisconnectReason.loggedOut) {
+					try {
+						await pool.execute('DELETE FROM whatsapp_auth WHERE tenant_id = ?', [tenantId])
+						entry.error = 'Sesi WhatsApp ditolak dan dihapus. Klik Hubungkan untuk mendapatkan QR baru.'
+					} catch (error) {
+						log(`Failed to clear logged-out session for tenant ${id}`, error)
+						entry.error = 'Sesi WhatsApp ditolak, tetapi sesi lama gagal dihapus. Periksa log server.'
+					}
+				}
 			}
 		})
 	} catch (error) {

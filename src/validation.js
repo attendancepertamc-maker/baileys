@@ -11,3 +11,7 @@ export function validateMessage(value) {
 	if (body.length === 0 || body.length > 4096) return null
 	return body
 }
+
+export function isValidPassword(value) {
+	return typeof value === 'string' && value.length >= 8 && value.length <= 72
+}

@@ -87,6 +87,16 @@ small { color: #77847d; font-weight: 400; }
 .qr-container { margin-top: 18px; text-align: center; }
 .qr-container img { width: 220px; max-width: 100%; padding: 10px; border: 1px solid #e2eae5; border-radius: 10px; }
 .history-card { margin-top: 20px; }
+.api-keys-card { margin-top: 20px; }
+.api-keys-card h3 { margin: 24px 0 10px; font-size: 16px; }
+.api-keys-card code { overflow-wrap: anywhere; }
+.api-key-reveal { margin-top: 16px; background: #edf7f2; color: #21624e; }
+.api-key-reveal p { margin: 0 0 10px; }
+.api-key-list { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.api-key-item { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px; border: 1px solid #e2eae5; border-radius: 8px; }
+.api-key-details { display: grid; gap: 5px; min-width: 0; }
+.api-key-item form { flex: 0 0 auto; }
+.api-key-item small { overflow-wrap: anywhere; }
 .table-wrap { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; text-align: left; font-size: 13px; }
 th, td { padding: 12px 10px; border-bottom: 1px solid #edf1ee; vertical-align: top; }

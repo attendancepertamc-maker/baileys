@@ -3,11 +3,13 @@ import session from 'express-session'
 import { fileURLToPath } from 'node:url'
 import { rateLimit } from 'express-rate-limit'
 import helmet from 'helmet'
+import { createApiMessageLimiter } from './api-message-limiter.js'
 import { pool } from './db.js'
 import { config } from './config.js'
 import { MySQLSessionStore } from './session-store.js'
-import { assignCsrfToken, requireAuth, verifyCsrfToken } from './middleware.js'
-import { normalizePhoneNumber, validateMessage } from './validation.js'
+import { assignCsrfToken, requireApiKey, requireAuth, verifyCsrfToken } from './middleware.js'
+import { generateApiKey, hashApiKey } from './security.js'
+import { isValidPassword, normalizePhoneNumber, validateMessage } from './validation.js'
 import {
 	connectTenant,
 	disconnectTenant,
@@ -24,10 +26,83 @@ if (config.nodeEnv === 'production') app.set('trust proxy', 1)
 app.use(helmet())
 app.use(express.urlencoded({ extended: false, limit: '16kb' }))
 app.use(express.json({ limit: '16kb' }))
+app.use((error, req, res, next) => {
+	if (req.path === '/api/messages') {
+		const status = error.status === 413 ? 413 : 400
+		return res.status(status).set('Cache-Control', 'no-store').json({
+			error: status === 413 ? 'Request body terlalu besar.' : 'JSON request tidak valid.'
+		})
+	}
+	next(error)
+})
 app.use(express.static(fileURLToPath(new URL('../public', import.meta.url)), {
 	maxAge: config.nodeEnv === 'production' ? '1h' : 0,
 	index: false
 }))
+
+const apiMessageLimiter = createApiMessageLimiter()
+
+function requireSecureApiTransport(req, res, next) {
+	res.set('Cache-Control', 'no-store')
+	if (config.nodeEnv === 'production' && !req.secure) {
+		return res.status(426).json({ error: 'API hanya tersedia melalui HTTPS.' })
+	}
+	next()
+}
+
+// This bearer-only route intentionally runs before cookie sessions and CSRF middleware.
+app.post('/api/messages', requireSecureApiTransport, requireApiKey, apiMessageLimiter, async (req, res) => {
+	if (!req.is('application/json')) {
+		return res.status(415).json({ error: 'Gunakan Content-Type application/json.' })
+	}
+
+	const recipient = normalizePhoneNumber(req.body?.recipient)
+	const body = validateMessage(req.body?.body)
+	if (!recipient || !body) {
+		return res.status(400).json({
+			error: 'recipient atau body tidak valid.',
+			requirements: {
+				recipient: 'Nomor internasional, 8 sampai 15 digit, opsional diawali +.',
+				body: 'Pesan wajib berisi 1 sampai 4096 karakter.'
+			}
+		})
+	}
+
+	let sendError = null
+	try {
+		await sendTenantMessage(req.apiKey.tenantId, recipient, body)
+	} catch (error) {
+		sendError = error
+		console.error('[api/messages] WhatsApp send failed', error.message)
+	}
+
+	let messageResult
+	try {
+		[messageResult] = await pool.execute(
+			'INSERT INTO messages (tenant_id, recipient, body, status) VALUES (?, ?, ?, ?)',
+			[req.apiKey.tenantId, recipient, body, sendError ? 'failed' : 'sent']
+		)
+	} catch (error) {
+		console.error('[api/messages] Message history could not be saved', error.code || error.message)
+		if (!sendError) {
+			return res.status(503).json({
+				error: 'Pesan diteruskan ke WhatsApp, tetapi riwayat tidak dapat disimpan.',
+				status: 'sent_unrecorded'
+			})
+		}
+		return res.status(500).json({ error: 'Pesan gagal dikirim dan riwayat gagal disimpan.' })
+	}
+
+	if (sendError) {
+		return res.status(503).json({
+			error: 'WhatsApp tidak dapat mengirim pesan saat ini.',
+			status: 'failed',
+			messageId: messageResult.insertId
+		})
+	}
+	return res.status(200).json({ status: 'sent', messageId: messageResult.insertId })
+})
+
 app.use(session({
 	name: 'portal.sid',
 	secret: config.sessionSecret,
@@ -97,9 +172,9 @@ app.post('/register', authLimiter, async (req, res, next) => {
 			form: { email, tenantName }
 		})
 	}
-	if (password.length < 12 || password.length > 72) {
+	if (!isValidPassword(password)) {
 		return res.status(400).render('register', {
-			title: 'Buat akun', error: 'Kata sandi harus berisi 12 sampai 72 karakter.',
+			title: 'Buat akun', error: 'Kata sandi harus berisi 8 sampai 72 karakter.',
 			form: { email, tenantName }
 		})
 	}
@@ -196,13 +271,68 @@ app.get('/dashboard', requireAuth, async (req, res, next) => {
 			'SELECT recipient, body, status, created_at FROM messages WHERE tenant_id = ? ORDER BY id DESC LIMIT 10',
 			[req.session.user.tenantId]
 		)
+		const [apiKeys] = await pool.execute(
+			`SELECT id, label, key_prefix, created_at, last_used_at
+			 FROM api_keys WHERE tenant_id = ? AND revoked_at IS NULL ORDER BY id DESC`,
+			[req.session.user.tenantId]
+		)
 		res.render('dashboard', {
 			title: 'Dashboard',
 			messages,
+			apiKeys,
 			notice: typeof req.query.notice === 'string' ? req.query.notice : ''
 		})
 	} catch (error) {
 		next(error)
+	}
+})
+
+app.post('/dashboard/api-keys', requireAuth, async (req, res, next) => {
+	const label = typeof req.body?.label === 'string' ? req.body.label.trim() : ''
+	if (label.length < 2 || label.length > 80) {
+		return res.status(400).set('Cache-Control', 'no-store').json({
+			error: 'Label integrasi harus berisi 2 sampai 80 karakter.'
+		})
+	}
+
+	const apiKey = generateApiKey()
+	try {
+		const [result] = await pool.execute(
+			`INSERT INTO api_keys (tenant_id, label, key_hash, key_prefix)
+			 VALUES (?, ?, ?, ?)`,
+			[req.session.user.tenantId, label, hashApiKey(apiKey), apiKey.slice(0, 12)]
+		)
+		return res.status(201).set('Cache-Control', 'no-store').json({
+			id: result.insertId,
+			label,
+			keyPrefix: apiKey.slice(0, 12),
+			apiKey
+		})
+	} catch (error) {
+		console.error('[api-keys] API key could not be created', error.code || error.message)
+		return res.status(500).set('Cache-Control', 'no-store').json({
+			error: 'API key tidak dapat dibuat saat ini.'
+		})
+	}
+})
+
+app.post('/dashboard/api-keys/:id/revoke', requireAuth, async (req, res, next) => {
+	if (!/^[1-9]\d{0,19}$/.test(req.params.id)) {
+		return res.redirect('/dashboard?notice=API+key+tidak+ditemukan.')
+	}
+
+	try {
+		const [result] = await pool.execute(
+			`UPDATE api_keys SET revoked_at = CURRENT_TIMESTAMP
+			 WHERE id = ? AND tenant_id = ? AND revoked_at IS NULL`,
+			[req.params.id, req.session.user.tenantId]
+		)
+		const notice = result.affectedRows === 1
+			? 'API+key+berhasil+dicabut.'
+			: 'API+key+tidak+ditemukan+atau+sudah+dicabut.'
+		return res.redirect(`/dashboard?notice=${notice}`)
+	} catch (error) {
+		return next(error)
 	}
 })
 

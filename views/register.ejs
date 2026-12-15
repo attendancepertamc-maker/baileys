@@ -3,7 +3,7 @@
   <p class="eyebrow">MULAI DI SINI</p>
   <h1>Buat akun portal</h1>
   <p class="muted">Satu akun mengelola satu koneksi WhatsApp.</p>
-  <% if (error) { %><p class="alert alert-error"><%= error %></p><% } %>
+  <p id="form-alert" class="alert alert-error" role="alert" data-server-error="<%= error ? 'true' : 'false' %>" <%= error ? '' : 'hidden' %>><%= error || '' %></p>
   <form action="/register" method="post" class="stack">
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
     <label>Nama workspace
@@ -13,11 +13,12 @@
       <input type="email" name="email" value="<%= form.email || '' %>" maxlength="254" autocomplete="email" required>
     </label>
     <label>Kata sandi
-      <input type="password" name="password" minlength="12" maxlength="72" autocomplete="new-password" required>
-      <small>Gunakan minimal 12 karakter.</small>
+      <input id="password" type="password" name="password" minlength="8" maxlength="72" autocomplete="new-password" aria-describedby="password-hint form-alert" required>
+      <small id="password-hint">Gunakan minimal 8 karakter.</small>
     </label>
     <button class="button" type="submit">Buat akun</button>
   </form>
   <p class="muted">Sudah punya akun? <a href="/login">Masuk</a></p>
 </section>
+<script src="/register.js" defer></script>
 <%- include('partials/footer') %>
