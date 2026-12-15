@@ -1,0 +1,23 @@
+<%- include('partials/header', { title, currentUser: null }) %>
+<section class="auth-card">
+  <p class="eyebrow">MULAI DI SINI</p>
+  <h1>Buat akun portal</h1>
+  <p class="muted">Satu akun mengelola satu koneksi WhatsApp.</p>
+  <% if (error) { %><p class="alert alert-error"><%= error %></p><% } %>
+  <form action="/register" method="post" class="stack">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <label>Nama workspace
+      <input type="text" name="tenantName" value="<%= form.tenantName || '' %>" minlength="2" maxlength="120" autocomplete="organization" required>
+    </label>
+    <label>Email
+      <input type="email" name="email" value="<%= form.email || '' %>" maxlength="254" autocomplete="email" required>
+    </label>
+    <label>Kata sandi
+      <input type="password" name="password" minlength="12" maxlength="72" autocomplete="new-password" required>
+      <small>Gunakan minimal 12 karakter.</small>
+    </label>
+    <button class="button" type="submit">Buat akun</button>
+  </form>
+  <p class="muted">Sudah punya akun? <a href="/login">Masuk</a></p>
+</section>
+<%- include('partials/footer') %>

@@ -1,0 +1,77 @@
+<%- include('partials/header', { title, currentUser }) %>
+<section class="page-heading">
+  <div>
+    <p class="eyebrow">WORKSPACE</p>
+    <h1><%= currentUser.tenantName %></h1>
+    <p class="muted">Hubungkan satu nomor WhatsApp untuk mengirim pesan manual.</p>
+  </div>
+</section>
+<% if (notice) { %><p class="alert"><%= notice %></p><% } %>
+<div class="dashboard-grid">
+  <section class="card">
+    <div class="card-heading">
+      <div><p class="eyebrow">KONEKSI</p><h2>WhatsApp</h2></div>
+      <span class="status-pill" id="connection-status">Memeriksa...</span>
+    </div>
+    <p id="connection-detail" class="muted">Memuat status koneksi.</p>
+    <div id="qr-container" class="qr-container" hidden>
+      <img id="connection-qr" alt="QR code untuk menghubungkan WhatsApp">
+      <p class="muted">Pindai QR dari WhatsApp di ponsel Anda.</p>
+    </div>
+    <div class="button-row">
+      <form action="/whatsapp/connect" method="post">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <button class="button" type="submit">Hubungkan</button>
+      </form>
+      <form action="/whatsapp/disconnect" method="post">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <button class="button button-secondary" type="submit">Putuskan koneksi</button>
+      </form>
+    </div>
+  </section>
+
+  <section class="card">
+    <p class="eyebrow">PESAN MANUAL</p>
+    <h2>Kirim pesan</h2>
+    <p class="muted">Kirim satu pesan ke satu penerima. Pastikan penerima setuju dihubungi.</p>
+    <form action="/messages" method="post" class="stack" id="message-form">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <label>Nomor penerima (format internasional)
+        <input type="tel" name="recipient" placeholder="+628123456789" pattern="^\+?[1-9]\d{7,14}$" required>
+      </label>
+      <label>Pesan
+        <textarea name="body" rows="5" maxlength="4096" required></textarea>
+      </label>
+      <button class="button" type="submit">Kirim pesan</button>
+    </form>
+  </section>
+</div>
+
+<section class="card history-card">
+  <p class="eyebrow">AKTIVITAS</p>
+  <h2>Pesan terbaru</h2>
+  <% if (messages.length === 0) { %>
+    <p class="muted">Belum ada pesan yang dikirim.</p>
+  <% } else { %>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Penerima</th><th>Pesan</th><th>Status</th><th>Waktu</th></tr></thead>
+        <tbody>
+          <% messages.forEach(message => { %>
+            <tr>
+              <td>+<%= message.recipient %></td>
+              <td class="message-preview"><%= message.body %></td>
+              <td><span class="message-status <%= message.status %>"><%= message.status === 'sent' ? 'Terkirim' : 'Gagal' %></span></td>
+              <td><%= new Date(message.created_at).toLocaleString('id-ID') %></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</section>
+<section class="notice-card">
+  <strong>Catatan penggunaan</strong>
+  <p>Baileys adalah library tidak resmi, bukan produk Meta. Penggunaan dapat melanggar ketentuan WhatsApp dan menyebabkan nomor dibatasi. Portal ini tidak menyediakan broadcast.</p>
+</section>
+<%- include('partials/footer') %>

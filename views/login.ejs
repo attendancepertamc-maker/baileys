@@ -1,0 +1,19 @@
+<%- include('partials/header', { title, currentUser: null }) %>
+<section class="auth-card">
+  <p class="eyebrow">PORTAL WHATSAPP</p>
+  <h1>Masuk ke akun</h1>
+  <p class="muted">Kelola satu koneksi WhatsApp untuk workspace Anda.</p>
+  <% if (error) { %><p class="alert alert-error"><%= error %></p><% } %>
+  <form action="/login" method="post" class="stack">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <label>Email
+      <input type="email" name="email" value="<%= email %>" autocomplete="email" maxlength="254" required>
+    </label>
+    <label>Kata sandi
+      <input type="password" name="password" autocomplete="current-password" maxlength="72" required>
+    </label>
+    <button class="button" type="submit">Masuk</button>
+  </form>
+  <p class="muted">Belum punya akun? <a href="/register">Daftar</a></p>
+</section>
+<%- include('partials/footer') %>

@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="<%= csrfToken %>">
+  <title><%= title %> · WA Portal</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">WA Portal</a>
+    <% if (currentUser) { %>
+      <div class="account">
+        <span><%= currentUser.tenantName %> · <%= currentUser.email %></span>
+        <form action="/logout" method="post">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <button class="button button-quiet" type="submit">Keluar</button>
+        </form>
+      </div>
+    <% } %>
+  </header>
+  <main class="container">
