@@ -4,7 +4,6 @@ CREATE TABLE IF NOT EXISTS tenants (
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id)
 ) ENGINE=InnoDB;
-
 CREATE TABLE IF NOT EXISTS users (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   tenant_id BIGINT UNSIGNED NOT NULL,
@@ -22,17 +21,6 @@ CREATE TABLE IF NOT EXISTS whatsapp_auth (
   connection_enabled BOOLEAN NOT NULL DEFAULT TRUE,
   updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (tenant_id)
-) ENGINE=InnoDB;
-
-CREATE TABLE IF NOT EXISTS messages (
-  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-  tenant_id BIGINT UNSIGNED NOT NULL,
-  recipient VARCHAR(16) NOT NULL,
-  body TEXT NOT NULL,
-  status ENUM('sent', 'failed') NOT NULL,
-  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (id),
-  KEY messages_tenant_created_idx (tenant_id, created_at)
 ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS web_sessions (
@@ -66,13 +54,4 @@ CREATE TABLE IF NOT EXISTS auto_reply_flows (
   menu_json JSON NOT NULL,
   updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (tenant_id)
-) ENGINE=InnoDB;
-
-CREATE TABLE IF NOT EXISTS auto_reply_sessions (
-  tenant_id BIGINT UNSIGNED NOT NULL,
-  sender_jid VARCHAR(191) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  current_node_id VARCHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  expires_at BIGINT UNSIGNED NOT NULL,
-  PRIMARY KEY (tenant_id, sender_jid),
-  KEY auto_reply_sessions_expiry_idx (expires_at)
 ) ENGINE=InnoDB;

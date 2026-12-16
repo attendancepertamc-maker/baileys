@@ -6,8 +6,7 @@ export const pool = mysql.createPool(config.database)
 
 const legacyForeignKeys = [
 	['users', 'users_tenant_fk'],
-	['whatsapp_auth', 'whatsapp_auth_tenant_fk'],
-	['messages', 'messages_tenant_fk']
+	['whatsapp_auth', 'whatsapp_auth_tenant_fk']
 ]
 
 export async function ensureDatabaseReady() {
@@ -39,6 +38,9 @@ export async function ensureDatabaseReady() {
 	for (const statement of schema.split(';').map((part) => part.trim()).filter(Boolean)) {
 		await pool.query(statement)
 	}
+
+	await pool.query('DROP TABLE IF EXISTS messages')
+	await pool.query('DROP TABLE IF EXISTS auto_reply_sessions')
 
 	for (const [table, constraint] of legacyForeignKeys) {
 		const [rows] = await pool.execute(

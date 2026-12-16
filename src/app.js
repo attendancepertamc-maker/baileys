@@ -73,39 +73,17 @@ app.post('/api/messages', requireSecureApiTransport, requireApiKey, apiMessageLi
 		})
 	}
 
-	let sendError = null
 	try {
 		await sendTenantMessage(req.apiKey.tenantId, recipient, body)
 	} catch (error) {
-		sendError = error
 		console.error('[api/messages] WhatsApp send failed', error.message)
-	}
-
-	let messageResult
-	try {
-		[messageResult] = await pool.execute(
-			'INSERT INTO messages (tenant_id, recipient, body, status) VALUES (?, ?, ?, ?)',
-			[req.apiKey.tenantId, recipient, body, sendError ? 'failed' : 'sent']
-		)
-	} catch (error) {
-		console.error('[api/messages] Message history could not be saved', error.code || error.message)
-		if (!sendError) {
-			return res.status(503).json({
-				error: 'Pesan diteruskan ke WhatsApp, tetapi riwayat tidak dapat disimpan.',
-				status: 'sent_unrecorded'
-			})
-		}
-		return res.status(500).json({ error: 'Pesan gagal dikirim dan riwayat gagal disimpan.' })
-	}
-
-	if (sendError) {
 		return res.status(503).json({
 			error: 'WhatsApp tidak dapat mengirim pesan saat ini.',
-			status: 'failed',
-			messageId: messageResult.insertId
+			status: 'failed'
 		})
 	}
-	return res.status(200).json({ status: 'sent', messageId: messageResult.insertId })
+
+	return res.status(200).json({ status: 'sent' })
 })
 
 app.use(session({
@@ -272,10 +250,6 @@ app.post('/logout', requireAuth, (req, res, next) => {
 
 app.get('/dashboard', requireAuth, async (req, res, next) => {
 	try {
-		const [messages] = await pool.execute(
-			'SELECT recipient, body, status, created_at FROM messages WHERE tenant_id = ? ORDER BY id DESC LIMIT 10',
-			[req.session.user.tenantId]
-		)
 		const [apiKeys] = await pool.execute(
 			`SELECT id, label, key_prefix, created_at, last_used_at
 			 FROM api_keys WHERE tenant_id = ? AND revoked_at IS NULL ORDER BY id DESC`,
@@ -284,7 +258,6 @@ app.get('/dashboard', requireAuth, async (req, res, next) => {
 		const automation = await getAutomationConfig(req.session.user.tenantId)
 		res.render('dashboard', {
 			title: 'Dashboard',
-			messages,
 			apiKeys,
 			automation,
 			notice: typeof req.query.notice === 'string' ? req.query.notice : ''
@@ -400,34 +373,14 @@ app.post('/messages', requireAuth, messageLimiter, async (req, res, next) => {
 	}
 
 	const tenantId = req.session.user.tenantId
-	let sendError = null
 	try {
 		await sendTenantMessage(tenantId, recipient, body)
 	} catch (error) {
-		sendError = error
 		console.error('[messages] WhatsApp send failed', error.message)
+		return res.redirect('/dashboard?notice=Pesan+gagal+dikirim.+Periksa+koneksi+WhatsApp.')
 	}
 
-	try {
-		await pool.execute(
-			'INSERT INTO messages (tenant_id, recipient, body, status) VALUES (?, ?, ?, ?)',
-			[tenantId, recipient, body, sendError ? 'failed' : 'sent']
-		)
-	} catch (error) {
-		if (!sendError) {
-			console.error('[messages] WhatsApp accepted message but history could not be saved', error)
-			return res.status(503).render('error', {
-				title: 'Pesan terkirim, riwayat tidak tersedia',
-				message: 'Pesan telah diteruskan ke WhatsApp, tetapi tidak dapat dicatat di riwayat. Periksa WhatsApp sebelum mengirim ulang.'
-			})
-		}
-		return next(error)
-	}
-
-	const notice = sendError
-		? 'Pesan+gagal+dikirim.+Periksa+koneksi+WhatsApp.'
-		: 'Pesan+berhasil+dikirim.'
-	return res.redirect(`/dashboard?notice=${notice}`)
+	return res.redirect('/dashboard?notice=Pesan+berhasil+dikirim.')
 })
 
 app.use((req, res) => renderError(res, 404, 'Alamat halaman tidak tersedia.'))

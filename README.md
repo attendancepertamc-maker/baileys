@@ -49,10 +49,10 @@ curl --request POST "$WA_PORTAL_URL/api/messages" \
 Respons sukses:
 
 ```json
-{"status":"sent","messageId":123}
+{"status":"sent"}
 ```
 
-Request yang tidak valid menghasilkan `400`, key hilang/tidak valid/dicabut `401`, batas tercapai `429`, dan WhatsApp yang tidak siap/gagal `503`. Jika pengiriman berhasil tetapi pencatatan riwayat gagal, respons `503` berisi `status: "sent_unrecorded"`; periksa WhatsApp sebelum mencoba lagi agar pesan tidak terkirim ganda. API produksi hanya menerima HTTPS. Jangan masukkan key ke source code, URL, atau log.
+Request yang tidak valid menghasilkan `400`, key hilang/tidak valid/dicabut `401`, batas tercapai `429`, dan WhatsApp yang tidak siap/gagal `503`. Isi pesan dan riwayat pengiriman tidak disimpan di database. Status sementara percakapan balasan otomatis hanya disimpan di memori proses dan akan hilang saat server dimulai ulang. API produksi hanya menerima HTTPS. Jangan masukkan key ke source code, URL, atau log.
 
 ## Keamanan dan operasional
 
@@ -60,7 +60,7 @@ Request yang tidak valid menghasilkan `400`, key hilang/tidak valid/dicabut `401
 - Kredensial WhatsApp dienkripsi menggunakan AES-256-GCM sebelum disimpan di MySQL. Jaga `AUTH_ENCRYPTION_KEY` tetap rahasia dan konsisten di semua restart. Kehilangan kunci tersebut membuat sesi tersimpan tidak dapat dibuka kembali.
 - Jika WhatsApp menolak sesi tersimpan dengan status 401, aplikasi menghapus sesi tersebut; pilih **Hubungkan** lagi untuk meminta QR baru.
 - Relasi tenant antar tabel menggunakan kolom ID dan indeks serta dikelola oleh aplikasi; skema MySQL tidak memakai foreign key.
-- Setiap akses status, sesi, dan riwayat pesan dibatasi ke tenant pada sesi login. Gunakan HTTPS di production agar cookie secure dapat aktif.
+- Pesan WhatsApp tidak disimpan di database. Gunakan HTTPS di production agar cookie secure dapat aktif.
 - Proses ini dirancang untuk satu instance aplikasi. Jangan menjalankan beberapa worker/replica sebelum menambahkan koordinasi koneksi dan sesi lintas instance.
 - Baileys adalah library tidak resmi dan tidak berafiliasi dengan WhatsApp/Meta. Penggunaan dapat melanggar ketentuan layanan atau menyebabkan nomor dibatasi. Jangan mengirim pesan yang tidak diminta; patuhi persetujuan penerima dan aturan setempat. Pertimbangkan WhatsApp Business Platform resmi untuk kebutuhan produksi.
 

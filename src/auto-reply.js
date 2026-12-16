@@ -8,6 +8,7 @@ import {
 } from './auto-reply-flow.js'
 
 const senderQueues = new Map()
+const conversations = new Map()
 
 function parseJson(value) {
 	return typeof value === 'string' ? JSON.parse(value) : value
@@ -55,60 +56,41 @@ export async function saveAutomationConfig(tenantId, input) {
 	return automation
 }
 
-async function saveConversation(tenantId, senderJid, nodeId, expiresAt) {
-	await pool.execute(
-		`INSERT INTO auto_reply_sessions (tenant_id, sender_jid, current_node_id, expires_at)
-		 VALUES (?, ?, ?, ?)
-		 ON DUPLICATE KEY UPDATE current_node_id = VALUES(current_node_id),
-		 expires_at = VALUES(expires_at)`,
-		[tenantId, senderJid, nodeId, expiresAt]
-	)
+function conversationKey(tenantId, senderJid) {
+	return `${tenantId}:${senderJid}`
 }
 
-async function clearConversation(tenantId, senderJid) {
-	await pool.execute(
-		'DELETE FROM auto_reply_sessions WHERE tenant_id = ? AND sender_jid = ?',
-		[tenantId, senderJid]
-	)
+function getConversation(tenantId, senderJid, now) {
+	for (const [key, conversation] of conversations) {
+		if (conversation.expiresAt <= now) conversations.delete(key)
+	}
+
+	const key = conversationKey(tenantId, senderJid)
+	return conversations.get(key) || null
 }
 
 async function processIncomingText(tenantId, senderJid, text, sendText) {
 	const automation = await getAutomationConfig(tenantId)
+	const key = conversationKey(tenantId, senderJid)
 	if (!automation.enabled) {
-		await clearConversation(tenantId, senderJid)
+		conversations.delete(key)
 		return
 	}
 
 	const now = Date.now()
-	await pool.execute(
-		'DELETE FROM auto_reply_sessions WHERE tenant_id = ? AND expires_at <= ?',
-		[tenantId, now]
-	)
-	const [rows] = await pool.execute(
-		`SELECT current_node_id, expires_at FROM auto_reply_sessions
-		 WHERE tenant_id = ? AND sender_jid = ?`,
-		[tenantId, senderJid]
-	)
-	const session = rows.length > 0
-		? { currentNodeId: rows[0].current_node_id, expiresAt: rows[0].expires_at }
-		: null
+	const session = getConversation(tenantId, senderJid, now)
 	const outcome = resolveAutoReply(automation, session, text, now)
 
 	if (outcome.action === 'ignore') {
-		if (outcome.clearSession) await clearConversation(tenantId, senderJid)
+		if (outcome.clearSession) conversations.delete(key)
 		return
 	}
 
 	await sendText(outcome.text)
 	if (outcome.session) {
-		await saveConversation(
-			tenantId,
-			senderJid,
-			outcome.session.currentNodeId,
-			outcome.session.expiresAt
-		)
+		conversations.set(key, outcome.session)
 	} else if (outcome.clearSession) {
-		await clearConversation(tenantId, senderJid)
+		conversations.delete(key)
 	}
 }
 

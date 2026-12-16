@@ -50,7 +50,7 @@
 <section class="card automation-card">
   <p class="eyebrow">AUTOMASI</p>
   <h2>Balas otomatis bertingkat</h2>
-  <p class="muted">Atur satu menu per workspace. Maksimal tiga tingkat, hanya untuk chat pribadi, dan sesi berakhir setelah lima menit tanpa aktivitas.</p>
+  <p class="muted">Atur satu menu per workspace. Maksimal tiga tingkat, hanya untuk chat pribadi, dan sesi berakhir setelah lima menit tanpa aktivitas. Pesan hanya diproses untuk balasan otomatis dan tidak disimpan; status percakapan sementara berada di memori server.</p>
   <form id="automation-form" class="stack">
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
     <label class="checkbox-label">
@@ -83,29 +83,6 @@
   <script type="application/json" id="automation-initial"><%- JSON.stringify(automation).replace(/</g, '\\u003c') %></script>
 </section>
 
-<section class="card history-card">
-  <p class="eyebrow">AKTIVITAS</p>
-  <h2>Pesan terbaru</h2>
-  <% if (messages.length === 0) { %>
-    <p class="muted">Belum ada pesan yang dikirim.</p>
-  <% } else { %>
-    <div class="table-wrap">
-      <table>
-        <thead><tr><th>Penerima</th><th>Pesan</th><th>Status</th><th>Waktu</th></tr></thead>
-        <tbody>
-          <% messages.forEach(message => { %>
-            <tr>
-              <td>+<%= message.recipient %></td>
-              <td class="message-preview"><%= message.body %></td>
-              <td><span class="message-status <%= message.status %>"><%= message.status === 'sent' ? 'Terkirim' : 'Gagal' %></span></td>
-              <td><%= new Date(message.created_at).toLocaleString('id-ID') %></td>
-            </tr>
-          <% }) %>
-        </tbody>
-      </table>
-    </div>
-  <% } %>
-</section>
 <section class="card api-keys-card">
   <p class="eyebrow">INTEGRASI</p>
   <h2>API key</h2>
@@ -127,7 +104,7 @@ Content-Type: application/json
   "recipient": "+628123456789",
   "body": "Pesan dari aplikasi"
 }</code></pre>
-    <p class="muted">Contoh respons berhasil: <code>{"status":"sent","messageId":123}</code>. Respons <code>401</code> berarti key salah/dicabut, <code>429</code> berarti batas tercapai, dan <code>503</code> berarti pesan tidak berhasil atau status penyimpanannya perlu diperiksa.</p>
+    <p class="muted">Contoh respons berhasil: <code>{"status":"sent"}</code>. Respons <code>401</code> berarti key salah/dicabut, <code>429</code> berarti batas tercapai, dan <code>503</code> berarti pesan tidak berhasil dikirim.</p>
   </div>
   <form action="/dashboard/api-keys" method="post" class="stack" id="api-key-form">
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
