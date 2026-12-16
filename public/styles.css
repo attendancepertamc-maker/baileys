@@ -65,7 +65,7 @@ h2 { margin-bottom: 14px; font-size: 20px; letter-spacing: -.025em; }
 .button-row { margin-top: 20px; flex-wrap: wrap; }
 .stack { display: grid; gap: 16px; }
 label { display: grid; gap: 7px; color: #34443c; font-size: 13px; font-weight: 700; }
-input, textarea {
+input, textarea, select {
   width: 100%;
   padding: 11px 12px;
   border: 1px solid #d8e2dc;
@@ -78,6 +78,9 @@ input, textarea {
 input:focus, textarea:focus { outline: 3px solid rgb(8 124 98 / 15%); border-color: #087c62; }
 textarea { resize: vertical; }
 small { color: #77847d; font-weight: 400; }
+.checkbox-label { display: flex; align-items: center; gap: 10px; }
+.checkbox-label input { width: auto; }
+#automation-keywords-field[hidden] { display: none; }
 .auth-card { width: min(460px, 100%); margin: 6vh auto; padding: 34px; }
 .auth-card h1 { font-size: 30px; }
 .auth-card .button { width: 100%; }
@@ -88,6 +91,26 @@ small { color: #77847d; font-weight: 400; }
 .qr-container img { width: 220px; max-width: 100%; padding: 10px; border: 1px solid #e2eae5; border-radius: 10px; }
 .history-card { margin-top: 20px; }
 .api-keys-card { margin-top: 20px; }
+.automation-card { margin-top: 20px; }
+.automation-card h3 { margin: 12px 0 6px; font-size: 16px; }
+.automation-menu-node, .automation-option {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  margin: 14px 0 0;
+  padding: 16px;
+  border: 1px solid #dfe8e2;
+  border-radius: 10px;
+}
+.automation-menu-node { background: #f8faf8; }
+.automation-option { background: #fff; }
+.automation-menu-node legend, .automation-option legend {
+  padding: 0 6px;
+  color: #53625a;
+  font-size: 13px;
+  font-weight: 700;
+}
+.automation-option > .button { justify-self: start; }
 .api-keys-card h3 { margin: 24px 0 10px; font-size: 16px; }
 .api-keys-card code { overflow-wrap: anywhere; }
 .api-help { margin: 18px 0; padding: 16px; border: 1px solid #e2eae5; border-radius: 8px; background: #f8faf8; }

@@ -1,6 +1,6 @@
 # WhatsApp SaaS Portal
 
-Portal MVP multi-tenant menggunakan Node.js, Express, EJS, MySQL, dan Baileys. Setiap akun memiliki satu sesi WhatsApp. MVP mendukung pairing QR dan pengiriman pesan manual satu penerima setiap kali; tidak ada broadcast, bulk messaging, atau billing.
+Portal MVP multi-tenant menggunakan Node.js, Express, EJS, MySQL, dan Baileys. Setiap akun memiliki satu sesi WhatsApp. MVP mendukung pairing QR, pengiriman pesan manual satu penerima setiap kali, dan automasi balasan menu bertingkat; tidak ada broadcast, bulk messaging, atau billing.
 
 ## Persyaratan
 
@@ -26,6 +26,12 @@ Portal MVP multi-tenant menggunakan Node.js, Express, EJS, MySQL, dan Baileys. S
    Untuk pengembangan gunakan `npm run dev`. Buka `http://localhost:3100`.
 
 4. Daftarkan workspace, pilih **Hubungkan**, lalu pindai QR dengan WhatsApp di ponsel. Masukkan nomor penerima dengan kode negara dan isi pesan untuk mengirim secara manual.
+
+## Automasi balasan
+
+Bagian **Balas otomatis bertingkat** di dashboard mengatur satu menu otomatis untuk setiap workspace. Admin dapat memilih pemicu berupa keyword (dicocokkan sebagai bagian dari pesan tanpa membedakan kapital) atau setiap pesan teks chat pribadi. Pengirim memilih cabang dengan nomor pilihan atau label yang cocok persis. Pilihan dapat membuka submenu hingga maksimal tiga tingkat atau mengirim balasan akhir; input yang tidak cocok menerima fallback yang dikonfigurasi.
+
+Posisi menu disimpan per pengirim dan workspace, kedaluwarsa setelah lima menit tanpa aktivitas, dan diperpanjang oleh pesan berikutnya selama alur berlangsung. Jawaban akhir mengakhiri sesi. Pesan grup, pesan dari akun sendiri, status/broadcast, dan pesan non-teks tidak diproses.
 
 ## API integrasi
 

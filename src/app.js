@@ -4,6 +4,11 @@ import { fileURLToPath } from 'node:url'
 import { rateLimit } from 'express-rate-limit'
 import helmet from 'helmet'
 import { createApiMessageLimiter } from './api-message-limiter.js'
+import {
+	AutomationConfigError,
+	getAutomationConfig,
+	saveAutomationConfig
+} from './auto-reply.js'
 import { pool } from './db.js'
 import { config } from './config.js'
 import { MySQLSessionStore } from './session-store.js'
@@ -276,14 +281,34 @@ app.get('/dashboard', requireAuth, async (req, res, next) => {
 			 FROM api_keys WHERE tenant_id = ? AND revoked_at IS NULL ORDER BY id DESC`,
 			[req.session.user.tenantId]
 		)
+		const automation = await getAutomationConfig(req.session.user.tenantId)
 		res.render('dashboard', {
 			title: 'Dashboard',
 			messages,
 			apiKeys,
+			automation,
 			notice: typeof req.query.notice === 'string' ? req.query.notice : ''
 		})
 	} catch (error) {
 		next(error)
+	}
+})
+
+app.post('/dashboard/automation', requireAuth, async (req, res, next) => {
+	if (!req.is('application/json')) {
+		return res.status(415).set('Cache-Control', 'no-store').json({
+			error: 'Gunakan Content-Type application/json.'
+		})
+	}
+
+	try {
+		const automation = await saveAutomationConfig(req.session.user.tenantId, req.body)
+		return res.status(200).set('Cache-Control', 'no-store').json({ automation })
+	} catch (error) {
+		if (error instanceof AutomationConfigError) {
+			return res.status(400).set('Cache-Control', 'no-store').json({ error: error.message })
+		}
+		return next(error)
 	}
 })
 

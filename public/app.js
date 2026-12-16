@@ -140,3 +140,192 @@ if (apiKeyForm) {
 		document.querySelector('#api-key-copy').textContent = 'Salin key'
 	})
 }
+
+const automationForm = document.querySelector('#automation-form')
+if (automationForm) {
+	const automationInitial = JSON.parse(
+		document.querySelector('#automation-initial').textContent
+	)
+	const automationEnabled = document.querySelector('#automation-enabled')
+	const triggerMode = document.querySelector('#automation-trigger-mode')
+	const triggerKeywordsField = document.querySelector('#automation-keywords-field')
+	const triggerKeywordsInput = document.querySelector('#automation-trigger-keywords')
+	const fallbackInput = document.querySelector('#automation-fallback')
+	const menuEditor = document.querySelector('#automation-menu-editor')
+	const saveStatus = document.querySelector('#automation-save-status')
+	const submitButton = automationForm.querySelector('button[type="submit"]')
+	const csrfToken = automationForm.querySelector('input[name="_csrf"]').value
+	let menu = automationInitial.menu
+
+	automationEnabled.checked = automationInitial.enabled
+	triggerMode.value = automationInitial.triggerMode
+	triggerKeywordsInput.value = automationInitial.triggerKeywords.join('\n')
+	fallbackInput.value = automationInitial.fallbackText
+
+	function createNodeId() {
+		return globalThis.crypto?.randomUUID?.() ||
+			`menu-${Math.random().toString(36).slice(2, 12)}`
+	}
+
+	function createMenuNode() {
+		return {
+			id: createNodeId(),
+			prompt: '',
+			options: [{ label: '', reply: '' }]
+		}
+	}
+
+	function makeLabel(text, control) {
+		const label = document.createElement('label')
+		label.append(document.createTextNode(text), control)
+		return label
+	}
+
+	function makeTextarea(value, rows, onInput) {
+		const textarea = document.createElement('textarea')
+		textarea.rows = rows
+		textarea.maxLength = 4096
+		textarea.value = value || ''
+		textarea.addEventListener('input', () => onInput(textarea.value))
+		return textarea
+	}
+
+	function renderOption(option, node, depth, index) {
+		const card = document.createElement('fieldset')
+		card.className = 'automation-option'
+		const legend = document.createElement('legend')
+		legend.textContent = `Pilihan ${index + 1}`
+		card.append(legend)
+
+		const labelInput = document.createElement('input')
+		labelInput.type = 'text'
+		labelInput.maxLength = 200
+		labelInput.value = option.label || ''
+		labelInput.addEventListener('input', () => { option.label = labelInput.value })
+		card.append(makeLabel('Label pilihan', labelInput))
+
+		if (depth < 3) {
+			const actionSelect = document.createElement('select')
+			for (const [value, text] of [
+				['reply', 'Kirim balasan akhir'],
+				['submenu', 'Buka submenu']
+			]) {
+				const item = document.createElement('option')
+				item.value = value
+				item.textContent = text
+				actionSelect.append(item)
+			}
+			actionSelect.value = option.next ? 'submenu' : 'reply'
+			actionSelect.addEventListener('change', () => {
+				if (actionSelect.value === 'submenu') {
+					delete option.reply
+					option.next = option.next || createMenuNode()
+				} else {
+					delete option.next
+					option.reply = option.reply || ''
+				}
+				renderMenuEditor()
+			})
+			card.append(makeLabel('Tindakan', actionSelect))
+		} else {
+			const depthNote = document.createElement('small')
+			depthNote.textContent = 'Tingkat maksimum: pilihan harus mengirim balasan akhir.'
+			card.append(depthNote)
+			if (option.next) {
+				delete option.next
+				option.reply = ''
+			}
+		}
+
+		if (option.next) {
+			card.append(renderMenuNode(option.next, depth + 1))
+		} else {
+			card.append(makeLabel(
+				'Balasan akhir',
+				makeTextarea(option.reply, 3, value => { option.reply = value })
+			))
+		}
+
+		const removeButton = document.createElement('button')
+		removeButton.type = 'button'
+		removeButton.className = 'button button-secondary'
+		removeButton.textContent = 'Hapus pilihan'
+		removeButton.addEventListener('click', () => {
+			node.options.splice(index, 1)
+			renderMenuEditor()
+		})
+		card.append(removeButton)
+		return card
+	}
+
+	function renderMenuNode(node, depth) {
+		const fieldset = document.createElement('fieldset')
+		fieldset.className = 'automation-menu-node'
+		const legend = document.createElement('legend')
+		legend.textContent = `Tingkat ${depth}`
+		fieldset.append(legend)
+		fieldset.append(makeLabel(
+			'Pertanyaan menu',
+			makeTextarea(node.prompt, 2, value => { node.prompt = value })
+		))
+
+		node.options.forEach((option, index) => {
+			fieldset.append(renderOption(option, node, depth, index))
+		})
+
+		const addButton = document.createElement('button')
+		addButton.type = 'button'
+		addButton.className = 'button button-secondary'
+		addButton.textContent = 'Tambah pilihan'
+		addButton.addEventListener('click', () => {
+			node.options.push({ label: '', reply: '' })
+			renderMenuEditor()
+		})
+		fieldset.append(addButton)
+		return fieldset
+	}
+
+	function renderMenuEditor() {
+		menuEditor.replaceChildren(renderMenuNode(menu, 1))
+		triggerKeywordsField.hidden = triggerMode.value !== 'keywords'
+	}
+
+	triggerMode.addEventListener('change', renderMenuEditor)
+	renderMenuEditor()
+
+	automationForm.addEventListener('submit', async event => {
+		event.preventDefault()
+		submitButton.disabled = true
+		saveStatus.textContent = 'Menyimpan...'
+
+		try {
+			const response = await fetch('/dashboard/automation', {
+				method: 'POST',
+				headers: {
+					'Content-Type': 'application/json',
+					'X-CSRF-Token': csrfToken
+				},
+				body: JSON.stringify({
+					enabled: automationEnabled.checked,
+					triggerMode: triggerMode.value,
+					triggerKeywords: triggerKeywordsInput.value
+						.split(/\r?\n/)
+						.map(keyword => keyword.trim())
+						.filter(Boolean),
+					fallbackText: fallbackInput.value,
+					menu
+				})
+			})
+			const result = await response.json()
+			if (!response.ok) throw new Error(result.error || 'Automasi tidak dapat disimpan.')
+
+			menu = result.automation.menu
+			saveStatus.textContent = 'Automasi berhasil disimpan.'
+			renderMenuEditor()
+		} catch (error) {
+			saveStatus.textContent = error.message
+		} finally {
+			submitButton.disabled = false
+		}
+	})
+}

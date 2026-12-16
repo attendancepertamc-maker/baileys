@@ -1,9 +1,16 @@
-import { BufferJSON, DisconnectReason, initAuthCreds } from '@whiskeysockets/baileys'
+import {
+	BufferJSON,
+	DisconnectReason,
+	initAuthCreds,
+	normalizeMessageContent
+} from '@whiskeysockets/baileys'
 import pino from 'pino'
 import QRCode from 'qrcode'
 import { pool } from './db.js'
 import { config } from './config.js'
 import { decryptJson, encryptJson } from './security.js'
+import { handleIncomingAutoReply } from './auto-reply.js'
+import { isPrivateChatJid } from './auto-reply-flow.js'
 
 const connections = new Map()
 const log = (message, error) => console.error(
@@ -131,6 +138,26 @@ export async function connectTenant(tenantId) {
 		socket.ev.on('creds.update', () => {
 			if (connections.get(id) !== entry) return
 			saveCreds().catch(error => log('Failed to persist credentials', error))
+		})
+
+		socket.ev.on('messages.upsert', ({ messages, type }) => {
+			if (connections.get(id) !== entry || entry.closed || type !== 'notify') return
+
+			for (const message of messages || []) {
+				const senderJid = message.key?.remoteJid
+				if (message.key?.fromMe || !isPrivateChatJid(senderJid)) continue
+
+				const content = normalizeMessageContent(message.message)
+				const text = content?.conversation ?? content?.extendedTextMessage?.text
+				if (typeof text !== 'string' || !text.trim()) continue
+
+				handleIncomingAutoReply(
+					tenantId,
+					senderJid,
+					text,
+					reply => socket.sendMessage(senderJid, { text: reply })
+				).catch(error => log(`Failed to process automatic reply for tenant ${id}`, error))
+			}
 		})
 
 		socket.ev.on('connection.update', async update => {

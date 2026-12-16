@@ -56,3 +56,23 @@ CREATE TABLE IF NOT EXISTS api_keys (
   UNIQUE KEY api_keys_hash_unique (key_hash),
   KEY api_keys_tenant_active_idx (tenant_id, revoked_at)
 ) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS auto_reply_flows (
+  tenant_id BIGINT UNSIGNED NOT NULL,
+  enabled BOOLEAN NOT NULL DEFAULT FALSE,
+  trigger_mode ENUM('keywords', 'any_message') NOT NULL DEFAULT 'keywords',
+  trigger_keywords JSON NOT NULL,
+  fallback_text TEXT NOT NULL,
+  menu_json JSON NOT NULL,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (tenant_id)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS auto_reply_sessions (
+  tenant_id BIGINT UNSIGNED NOT NULL,
+  sender_jid VARCHAR(191) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  current_node_id VARCHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  expires_at BIGINT UNSIGNED NOT NULL,
+  PRIMARY KEY (tenant_id, sender_jid),
+  KEY auto_reply_sessions_expiry_idx (expires_at)
+) ENGINE=InnoDB;

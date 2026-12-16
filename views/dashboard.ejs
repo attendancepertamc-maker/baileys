@@ -47,6 +47,42 @@
   </section>
 </div>
 
+<section class="card automation-card">
+  <p class="eyebrow">AUTOMASI</p>
+  <h2>Balas otomatis bertingkat</h2>
+  <p class="muted">Atur satu menu per workspace. Maksimal tiga tingkat, hanya untuk chat pribadi, dan sesi berakhir setelah lima menit tanpa aktivitas.</p>
+  <form id="automation-form" class="stack">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <label class="checkbox-label">
+      <input id="automation-enabled" type="checkbox">
+      <span>Aktifkan balas otomatis</span>
+    </label>
+    <label>Mulai percakapan
+      <select id="automation-trigger-mode">
+        <option value="keywords">Jika pesan mengandung keyword pemicu</option>
+        <option value="any_message">Setiap pesan chat pribadi</option>
+      </select>
+    </label>
+    <label id="automation-keywords-field">Keyword pemicu
+      <textarea id="automation-trigger-keywords" rows="3" maxlength="5100" placeholder="contoh: halo&#10;menu"></textarea>
+      <small>Satu keyword per baris. Keyword dapat muncul di bagian mana pun dari pesan; kapital tidak dibedakan.</small>
+    </label>
+    <label>Balasan fallback untuk pilihan yang tidak cocok
+      <textarea id="automation-fallback" rows="2" maxlength="4096" required></textarea>
+    </label>
+    <div>
+      <h3>Susunan menu</h3>
+      <p class="muted">Pengirim memilih dengan nomor atau label persis. Setiap pilihan membuka submenu atau mengirim balasan akhir.</p>
+      <div id="automation-menu-editor"></div>
+    </div>
+    <div class="button-row">
+      <button class="button" type="submit">Simpan automasi</button>
+      <span id="automation-save-status" class="muted" role="status" aria-live="polite"></span>
+    </div>
+  </form>
+  <script type="application/json" id="automation-initial"><%- JSON.stringify(automation).replace(/</g, '\\u003c') %></script>
+</section>
+
 <section class="card history-card">
   <p class="eyebrow">AKTIVITAS</p>
   <h2>Pesan terbaru</h2>
