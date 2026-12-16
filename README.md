@@ -23,7 +23,7 @@ Portal MVP multi-tenant menggunakan Node.js, Express, EJS, MySQL, dan Baileys. S
    npm start
    ```
 
-   Untuk pengembangan gunakan `npm run dev`. Buka `http://localhost:3000`.
+   Untuk pengembangan gunakan `npm run dev`. Buka `http://localhost:3100`.
 
 4. Daftarkan workspace, pilih **Hubungkan**, lalu pindai QR dengan WhatsApp di ponsel. Masukkan nomor penerima dengan kode negara dan isi pesan untuk mengirim secara manual.
 
@@ -31,7 +31,7 @@ Portal MVP multi-tenant menggunakan Node.js, Express, EJS, MySQL, dan Baileys. S
 
 Di dashboard, buat API key terpisah untuk setiap aplikasi dan beri label yang mudah dikenali. Key penuh hanya ditampilkan sekali; simpan di secret manager aplikasi pemanggil. Key dapat dicabut satu per satu dari dashboard. Database hanya menyimpan hash key.
 
-Gunakan `POST /api/messages` pada **host WA Portal** dengan Bearer key. Jika aplikasi pemanggil berjalan di mesin yang sama dengan portal lokal, gunakan `http://localhost:3000/api/messages`. Jika aplikasi pemanggil berjalan di mesin/server lain, deploy portal ke server Node.js yang dapat dijangkau melalui HTTPS dan gunakan URL portal tersebut. Jangan gunakan `localhost` atau domain aplikasi pemanggil kecuali WA Portal memang berjalan/proxy di alamat itu. Setiap key dibatasi 5 request per menit; satu request hanya mengirim ke satu penerima.
+Gunakan `POST /api/messages` pada **host WA Portal** dengan Bearer key. Jika aplikasi pemanggil berjalan di mesin yang sama dengan portal lokal, gunakan `http://localhost:3100/api/messages`. Jika aplikasi pemanggil berjalan di mesin/server lain, deploy portal ke server Node.js yang dapat dijangkau melalui HTTPS dan gunakan URL portal tersebut. Jangan gunakan `localhost` atau domain aplikasi pemanggil kecuali WA Portal memang berjalan/proxy di alamat itu. Setiap key dibatasi 5 request per menit; satu request hanya mengirim ke satu penerima.
 
 ```sh
 curl --request POST "$WA_PORTAL_URL/api/messages" \

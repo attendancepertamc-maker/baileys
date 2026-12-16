@@ -17,9 +17,9 @@ if (!/^[\da-f]{64}$/i.test(process.env.AUTH_ENCRYPTION_KEY)) {
 }
 
 export const config = {
-	port: Number(process.env.PORT),
+	port: Number(process.env.PORT || 3100),
 	nodeEnv: process.env.NODE_ENV || 'development',
-	appUrl: process.env.APP_URL,
+	appUrl: process.env.APP_URL || 'http://localhost:3100',
 	sessionSecret: process.env.SESSION_SECRET,
 	authEncryptionKey: Buffer.from(process.env.AUTH_ENCRYPTION_KEY, 'hex'),
 	database: {
