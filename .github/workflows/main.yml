@@ -21,4 +21,4 @@ jobs:
             git pull origin main
             cd backend
             npm ci --omit=dev
-            pm2 restart saasrusakparah --update-env
+            pm2 restart whatsapp --update-env
