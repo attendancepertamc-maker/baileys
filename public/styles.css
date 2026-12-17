@@ -21,6 +21,11 @@ a:hover { text-decoration: underline; }
   border-bottom: 1px solid #e1e9e4;
 }
 .brand { color: #145a48; font-size: 19px; font-weight: 800; letter-spacing: -.04em; }
+.portal-nav { display: flex; align-items: center; gap: 6px; margin: 0 auto; }
+.portal-nav-link { padding: 9px 14px; border-radius: 8px; color: #53625a; font-size: 14px; white-space: nowrap; }
+.portal-nav-link:hover { background: #f3f6f4; text-decoration: none; }
+.portal-nav-link[aria-current="page"] { background: #e2f5ee; color: #145a48; }
+.portal-nav-link:focus-visible { outline: 3px solid rgb(8 124 98 / 25%); outline-offset: 2px; }
 .account, .account form, .button-row { display: flex; align-items: center; gap: 12px; }
 .account { color: #65756e; font-size: 13px; }
 .container { width: min(1120px, calc(100% - 40px)); margin: 44px auto 60px; }
@@ -141,8 +146,11 @@ th { color: #78857e; font-size: 11px; text-transform: uppercase; letter-spacing:
 .notice-card p { margin: 7px 0 0; line-height: 1.55; }
 .footer { padding: 22px; border-top: 1px solid #e1e9e4; color: #7a8780; text-align: center; font-size: 12px; }
 @media (max-width: 760px) {
-  .topbar { padding: 0 18px; }
+  .topbar { padding: 10px 18px; flex-wrap: wrap; gap: 8px 14px; }
   .account > span { display: none; }
+  .account { margin-left: auto; }
+  .portal-nav { order: 3; width: 100%; margin: 0; gap: 4px; padding-top: 8px; border-top: 1px solid #e1e9e4; }
+  .portal-nav-link { flex: 1; padding: 9px 8px; text-align: center; font-size: 13px; }
   .container { width: min(100% - 28px, 560px); margin-top: 28px; }
   .dashboard-grid { grid-template-columns: 1fr; }
   .card, .auth-card, .notice-card { padding: 21px; }

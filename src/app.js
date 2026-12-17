@@ -253,24 +253,40 @@ app.post('/logout', requireAuth, (req, res, next) => {
 	})
 })
 
-app.get('/dashboard', requireAuth, async (req, res, next) => {
+async function renderDashboardPage(req, res, next, activePage) {
 	try {
-		const [apiKeys] = await pool.execute(
-			`SELECT id, label, key_prefix, created_at, last_used_at
-			 FROM api_keys WHERE tenant_id = ? AND revoked_at IS NULL ORDER BY id DESC`,
-			[req.session.user.tenantId]
-		)
-		const automation = await getAutomationConfig(req.session.user.tenantId)
-		res.render('dashboard', {
-			title: 'Dashboard',
-			apiKeys,
-			automation,
-			notice: typeof req.query.notice === 'string' ? req.query.notice : ''
+		const pageData = {}
+		if (activePage === 'automation') {
+			pageData.automation = await getAutomationConfig(req.session.user.tenantId)
+		} else if (activePage === 'api') {
+			const [apiKeys] = await pool.execute(
+				`SELECT id, label, key_prefix, created_at, last_used_at
+				 FROM api_keys WHERE tenant_id = ? AND revoked_at IS NULL ORDER BY id DESC`,
+				[req.session.user.tenantId]
+			)
+			pageData.apiKeys = apiKeys
+		}
+
+		return res.render('dashboard', {
+			title: activePage === 'automation' ? 'Automasi' : activePage === 'api' ? 'API' : 'WA Portal',
+			activePage,
+			notice: typeof req.query.notice === 'string' ? req.query.notice : '',
+			...pageData
 		})
 	} catch (error) {
-		next(error)
+		return next(error)
 	}
-})
+}
+
+app.get('/dashboard', requireAuth, (req, res, next) =>
+	renderDashboardPage(req, res, next, 'portal')
+)
+app.get('/dashboard/automation', requireAuth, (req, res, next) =>
+	renderDashboardPage(req, res, next, 'automation')
+)
+app.get('/dashboard/api-keys', requireAuth, (req, res, next) =>
+	renderDashboardPage(req, res, next, 'api')
+)
 
 app.post('/dashboard/automation', requireAuth, async (req, res, next) => {
 	if (!req.is('application/json')) {
@@ -321,7 +337,7 @@ app.post('/dashboard/api-keys', requireAuth, async (req, res, next) => {
 
 app.post('/dashboard/api-keys/:id/revoke', requireAuth, async (req, res, next) => {
 	if (!/^[1-9]\d{0,19}$/.test(req.params.id)) {
-		return res.redirect('/dashboard?notice=API+key+tidak+ditemukan.')
+		return res.redirect('/dashboard/api-keys?notice=API+key+tidak+ditemukan.')
 	}
 
 	try {
@@ -333,7 +349,7 @@ app.post('/dashboard/api-keys/:id/revoke', requireAuth, async (req, res, next) =
 		const notice = result.affectedRows === 1
 			? 'API+key+berhasil+dicabut.'
 			: 'API+key+tidak+ditemukan+atau+sudah+dicabut.'
-		return res.redirect(`/dashboard?notice=${notice}`)
+		return res.redirect(`/dashboard/api-keys?notice=${notice}`)
 	} catch (error) {
 		return next(error)
 	}

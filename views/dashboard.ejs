@@ -1,4 +1,5 @@
-<%- include('partials/header', { title, currentUser }) %>
+<%- include('partials/header', { title, currentUser, activePage }) %>
+<% if (activePage === 'portal') { %>
 <section class="page-heading">
   <div>
     <p class="eyebrow">WORKSPACE</p>
@@ -6,7 +7,25 @@
     <p class="muted">Hubungkan satu nomor WhatsApp untuk mengirim pesan manual.</p>
   </div>
 </section>
+<% } else if (activePage === 'automation') { %>
+<section class="page-heading">
+  <div>
+    <p class="eyebrow">PENGATURAN</p>
+    <h1>Automasi</h1>
+    <p class="muted">Atur balasan otomatis bertingkat untuk chat WhatsApp pribadi.</p>
+  </div>
+</section>
+<% } else { %>
+<section class="page-heading">
+  <div>
+    <p class="eyebrow">INTEGRASI</p>
+    <h1>API</h1>
+    <p class="muted">Kelola API key dan hubungkan aplikasi Anda ke WA Portal.</p>
+  </div>
+</section>
+<% } %>
 <% if (notice) { %><p class="alert"><%= notice %></p><% } %>
+<% if (activePage === 'portal') { %>
 <div class="dashboard-grid">
   <section class="card">
     <div class="card-heading">
@@ -46,7 +65,8 @@
     </form>
   </section>
 </div>
-
+<% } %>
+<% if (activePage === 'automation') { %>
 <section class="card automation-card">
   <p class="eyebrow">AUTOMASI</p>
   <h2>Balas otomatis bertingkat</h2>
@@ -82,7 +102,8 @@
   </form>
   <script type="application/json" id="automation-initial"><%- JSON.stringify(automation).replace(/</g, '\\u003c') %></script>
 </section>
-
+<% } %>
+<% if (activePage === 'api') { %>
 <section class="card api-keys-card">
   <p class="eyebrow">INTEGRASI</p>
   <h2>API key</h2>
@@ -185,6 +206,7 @@ Invoke-RestMethod `
     <% }) %>
   </ul>
 </section>
+<% } %>
 <section class="notice-card">
   <strong>Catatan penggunaan</strong>
   <p>Baileys adalah library tidak resmi, bukan produk Meta. Penggunaan dapat melanggar ketentuan WhatsApp dan menyebabkan nomor dibatasi. Portal ini tidak menyediakan broadcast.</p>

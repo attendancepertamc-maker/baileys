@@ -10,8 +10,13 @@
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="/">WA Portal</a>
+    <a class="brand" href="/dashboard">WA Portal</a>
     <% if (currentUser) { %>
+      <nav class="portal-nav" aria-label="Navigasi utama">
+        <a class="portal-nav-link" href="/dashboard" <% if (activePage === 'portal') { %>aria-current="page"<% } %>>WA Portal</a>
+        <a class="portal-nav-link" href="/dashboard/automation" <% if (activePage === 'automation') { %>aria-current="page"<% } %>>Automasi</a>
+        <a class="portal-nav-link" href="/dashboard/api-keys" <% if (activePage === 'api') { %>aria-current="page"<% } %>>API</a>
+      </nav>
       <div class="account">
         <span><%= currentUser.tenantName %> · <%= currentUser.email %></span>
         <form action="/logout" method="post">
