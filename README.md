@@ -29,7 +29,7 @@ Portal MVP multi-tenant menggunakan Node.js, Express, EJS, MySQL, dan Baileys. S
 
 ## Automasi balasan
 
-Bagian **Automasi** di dashboard mengatur satu menu otomatis untuk setiap workspace. Admin dapat memilih pemicu berupa keyword (dicocokkan sebagai bagian dari pesan tanpa membedakan kapital) atau setiap pesan teks chat pribadi, lalu mengatur pesan pembuka opsional yang dikirim sebelum menu utama. Prompt pada submenu dikirim sebagai pesan turun tingkat. Pengirim memilih cabang dengan nomor pilihan atau label yang cocok persis. Pilihan dapat membuka submenu hingga maksimal tiga tingkat atau mengirim balasan akhir; input yang tidak cocok menerima fallback yang dikonfigurasi.
+Bagian **Balas otomatis bertingkat** di dashboard mengatur satu menu otomatis untuk setiap workspace. Admin dapat memilih pemicu berupa keyword (dicocokkan sebagai bagian dari pesan tanpa membedakan kapital) atau setiap pesan teks chat pribadi. Pengirim memilih cabang dengan nomor pilihan atau label yang cocok persis. Pilihan dapat membuka submenu hingga maksimal tiga tingkat atau mengirim balasan akhir; input yang tidak cocok menerima fallback yang dikonfigurasi.
 
 Posisi menu disimpan per pengirim dan workspace, kedaluwarsa setelah lima menit tanpa aktivitas, dan diperpanjang oleh pesan berikutnya selama alur berlangsung. Jawaban akhir mengakhiri sesi. Pesan grup, pesan dari akun sendiri, status/broadcast, dan pesan non-teks tidak diproses.
 

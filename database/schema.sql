@@ -51,7 +51,6 @@ CREATE TABLE IF NOT EXISTS auto_reply_flows (
   trigger_mode ENUM('keywords', 'any_message') NOT NULL DEFAULT 'keywords',
   trigger_keywords JSON NOT NULL,
   fallback_text TEXT NOT NULL,
-  opening_message VARCHAR(4096) NOT NULL DEFAULT '',
   menu_json JSON NOT NULL,
   updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (tenant_id)

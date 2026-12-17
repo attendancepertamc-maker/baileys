@@ -75,27 +75,10 @@ test('trigger starts at root and does not consume the trigger as a menu choice',
 
 	assert.equal(outcome.action, 'reply')
 	assert.equal(outcome.text, formatMenu(automation.menu))
-	assert.equal(outcome.openingMessage, undefined)
 	assert.deepEqual(outcome.session, {
 		currentNodeId: automation.menu.id,
 		expiresAt: startTime + AUTO_REPLY_SESSION_TTL_MS
 	})
-})
-
-test('matching a trigger sends the optional opening message before the main menu', () => {
-	const automation = createAutomation({ openingMessage: '  Selamat datang!  ' })
-	const outcome = resolveAutoReply(automation, null, 'menu', 2000)
-
-	assert.equal(automation.openingMessage, 'Selamat datang!')
-	assert.equal(outcome.openingMessage, 'Selamat datang!')
-	assert.equal(outcome.text, formatMenu(automation.menu))
-})
-
-test('opening message is limited to 4096 characters', () => {
-	assert.throws(
-		() => createAutomation({ openingMessage: 'x'.repeat(4097) }),
-		{ message: 'Pesan pembuka maksimal 4096 karakter.' }
-	)
 })
 
 test('all-message mode starts for the first private text even without a keyword', () => {

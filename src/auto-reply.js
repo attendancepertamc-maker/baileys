@@ -20,14 +20,13 @@ function mapStoredFlow(row) {
 		triggerMode: row.trigger_mode,
 		triggerKeywords: parseJson(row.trigger_keywords),
 		fallbackText: row.fallback_text,
-		openingMessage: row.opening_message,
 		menu: parseJson(row.menu_json)
 	})
 }
 
 export async function getAutomationConfig(tenantId) {
 	const [rows] = await pool.execute(
-		`SELECT enabled, trigger_mode, trigger_keywords, fallback_text, opening_message, menu_json
+		`SELECT enabled, trigger_mode, trigger_keywords, fallback_text, menu_json
 		 FROM auto_reply_flows WHERE tenant_id = ?`,
 		[tenantId]
 	)
@@ -38,13 +37,12 @@ export async function saveAutomationConfig(tenantId, input) {
 	const automation = validateAutomationConfig(input)
 	await pool.execute(
 		`INSERT INTO auto_reply_flows
-		 (tenant_id, enabled, trigger_mode, trigger_keywords, fallback_text, opening_message, menu_json)
-		 VALUES (?, ?, ?, ?, ?, ?, ?)
+		 (tenant_id, enabled, trigger_mode, trigger_keywords, fallback_text, menu_json)
+		 VALUES (?, ?, ?, ?, ?, ?)
 		 ON DUPLICATE KEY UPDATE enabled = VALUES(enabled),
 		 trigger_mode = VALUES(trigger_mode),
 		 trigger_keywords = VALUES(trigger_keywords),
 		 fallback_text = VALUES(fallback_text),
-		 opening_message = VALUES(opening_message),
 		 menu_json = VALUES(menu_json)`,
 		[
 			tenantId,
@@ -52,7 +50,6 @@ export async function saveAutomationConfig(tenantId, input) {
 			automation.triggerMode,
 			JSON.stringify(automation.triggerKeywords),
 			automation.fallbackText,
-			automation.openingMessage,
 			JSON.stringify(automation.menu)
 		]
 	)
@@ -89,7 +86,6 @@ async function processIncomingText(tenantId, senderJid, text, sendText) {
 		return
 	}
 
-	if (outcome.openingMessage) await sendText(outcome.openingMessage)
 	await sendText(outcome.text)
 	if (outcome.session) {
 		conversations.set(key, outcome.session)

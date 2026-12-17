@@ -16,7 +16,6 @@ export function createDefaultAutomationConfig() {
 		triggerMode: 'keywords',
 		triggerKeywords: [],
 		fallbackText: 'Pilihan tidak dikenali. Silakan coba lagi.',
-		openingMessage: '',
 		menu: {
 			id: 'root',
 			prompt: 'Halo! Silakan pilih topik:',
@@ -132,17 +131,12 @@ export function validateAutomationConfig(input) {
 		input.fallbackText.length > MAX_REPLY_LENGTH) {
 		throw new AutomationConfigError('Balasan fallback wajib diisi dan maksimal 4096 karakter.')
 	}
-	const openingMessage = input.openingMessage === undefined ? '' : input.openingMessage
-	if (typeof openingMessage !== 'string' || openingMessage.length > MAX_REPLY_LENGTH) {
-		throw new AutomationConfigError('Pesan pembuka maksimal 4096 karakter.')
-	}
 
 	return {
 		enabled: input.enabled,
 		triggerMode: input.triggerMode,
 		triggerKeywords,
 		fallbackText: input.fallbackText.trim(),
-		openingMessage: openingMessage.trim(),
 		menu: validateMenuNode(input.menu, 1, new Set())
 	}
 }
@@ -206,7 +200,6 @@ export function resolveAutoReply(automation, session, text, now = Date.now()) {
 		return {
 			action: 'reply',
 			text: formatMenu(automation.menu),
-			...(automation.openingMessage ? { openingMessage: automation.openingMessage } : {}),
 			session: {
 				currentNodeId: automation.menu.id,
 				expiresAt: now + AUTO_REPLY_SESSION_TTL_MS
