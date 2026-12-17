@@ -141,6 +141,36 @@ if (apiKeyForm) {
 	})
 }
 
+const apiExampleTabs = document.querySelector('#api-example-tabs')
+if (apiExampleTabs) {
+	const tabs = Array.from(apiExampleTabs.querySelectorAll('[role="tab"]'))
+
+	function selectApiExampleTab(selectedTab, moveFocus = false) {
+		for (const tab of tabs) {
+			const selected = tab === selectedTab
+			tab.setAttribute('aria-selected', String(selected))
+			tab.tabIndex = selected ? 0 : -1
+			document.getElementById(tab.getAttribute('aria-controls')).hidden = !selected
+		}
+		if (moveFocus) selectedTab.focus()
+	}
+
+	for (const [index, tab] of tabs.entries()) {
+		tab.addEventListener('click', () => selectApiExampleTab(tab))
+		tab.addEventListener('keydown', event => {
+			let nextIndex
+			if (event.key === 'ArrowRight') nextIndex = (index + 1) % tabs.length
+			else if (event.key === 'ArrowLeft') nextIndex = (index - 1 + tabs.length) % tabs.length
+			else if (event.key === 'Home') nextIndex = 0
+			else if (event.key === 'End') nextIndex = tabs.length - 1
+			else return
+
+			event.preventDefault()
+			selectApiExampleTab(tabs[nextIndex], true)
+		})
+	}
+}
+
 const automationForm = document.querySelector('#automation-form')
 if (automationForm) {
 	const automationInitial = JSON.parse(
