@@ -97,6 +97,8 @@ function validateMenuNode(node, depth, ids) {
 
 export function validateAutomationConfig(input) {
 	if (!isRecord(input)) throw new AutomationConfigError('Konfigurasi automasi tidak valid.')
+	const exitKeyword = input.exitKeyword ?? DEFAULT_EXIT_KEYWORD
+	const exitMessage = input.exitMessage ?? DEFAULT_EXIT_MESSAGE
 	if (typeof input.enabled !== 'boolean') {
 		throw new AutomationConfigError('Status automasi tidak valid.')
 	}
@@ -135,14 +137,14 @@ export function validateAutomationConfig(input) {
 		input.fallbackText.length > MAX_REPLY_LENGTH) {
 		throw new AutomationConfigError('Balasan fallback wajib diisi dan maksimal 4096 karakter.')
 	}
-	if (typeof input.exitKeyword !== 'string' ||
-		!input.exitKeyword.trim() ||
-		input.exitKeyword.length > MAX_KEYWORD_LENGTH) {
+	if (typeof exitKeyword !== 'string' ||
+		!exitKeyword.trim() ||
+		exitKeyword.length > MAX_KEYWORD_LENGTH) {
 		throw new AutomationConfigError('Keyword keluar wajib diisi dan maksimal 100 karakter.')
 	}
-	if (typeof input.exitMessage !== 'string' ||
-		(input.enabled && !input.exitMessage.trim()) ||
-		input.exitMessage.length > MAX_REPLY_LENGTH) {
+	if (typeof exitMessage !== 'string' ||
+		(input.enabled && !exitMessage.trim()) ||
+		exitMessage.length > MAX_REPLY_LENGTH) {
 		throw new AutomationConfigError('Pesan penutup wajib diisi dan maksimal 4096 karakter.')
 	}
 
@@ -151,8 +153,8 @@ export function validateAutomationConfig(input) {
 		triggerMode: input.triggerMode,
 		triggerKeywords,
 		fallbackText: input.fallbackText.trim(),
-		exitKeyword: input.exitKeyword.trim(),
-		exitMessage: input.exitMessage.trim(),
+		exitKeyword: exitKeyword.trim(),
+		exitMessage: exitMessage.trim(),
 		menu: validateMenuNode(input.menu, 1, new Set())
 	}
 }

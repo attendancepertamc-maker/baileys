@@ -124,6 +124,16 @@ test('exit keyword sends the configured closing message and clears the active se
 	assert.equal(partialKeyword.session.currentNodeId, automation.menu.id)
 })
 
+test('legacy automation configs receive default exit settings', () => {
+	const legacyConfig = createDefaultAutomationConfig()
+	delete legacyConfig.exitKeyword
+	delete legacyConfig.exitMessage
+
+	const config = validateAutomationConfig(legacyConfig)
+	assert.equal(config.exitKeyword, 'keluar')
+	assert.equal(config.exitMessage, 'Baik, menu ditutup.')
+})
+
 test('a trigger phrase during an active menu is handled as the current choice', () => {
 	const automation = createAutomation({ menu: createMenu(1, 3) })
 	const now = 20000
