@@ -42,7 +42,12 @@ app.use((error, req, res, next) => {
 })
 app.use(express.static(fileURLToPath(new URL('../public', import.meta.url)), {
 	maxAge: config.nodeEnv === 'production' ? '1h' : 0,
-	index: false
+	index: false,
+	setHeaders: (res, path) => {
+		if (/\.(?:css|js)$/.test(path)) {
+			res.setHeader('Cache-Control', 'no-cache')
+		}
+	}
 }))
 
 const apiMessageLimiter = createApiMessageLimiter()
