@@ -39,6 +39,18 @@ export async function ensureDatabaseReady() {
 		await pool.query(statement)
 	}
 
+	const [openingMessageColumn] = await pool.execute(
+		`SELECT COLUMN_NAME FROM information_schema.COLUMNS
+		 WHERE TABLE_SCHEMA = DATABASE()
+		 AND TABLE_NAME = 'auto_reply_flows'
+		 AND COLUMN_NAME = 'opening_message'`
+	)
+	if (openingMessageColumn.length === 0) {
+		await pool.query(
+			"ALTER TABLE auto_reply_flows ADD COLUMN opening_message VARCHAR(4096) NOT NULL DEFAULT ''"
+		)
+	}
+
 	await pool.query('DROP TABLE IF EXISTS messages')
 	await pool.query('DROP TABLE IF EXISTS auto_reply_sessions')
 

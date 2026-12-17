@@ -180,6 +180,7 @@ if (automationForm) {
 	const triggerMode = document.querySelector('#automation-trigger-mode')
 	const triggerKeywordsField = document.querySelector('#automation-keywords-field')
 	const triggerKeywordsInput = document.querySelector('#automation-trigger-keywords')
+	const openingMessageInput = document.querySelector('#automation-opening-message')
 	const fallbackInput = document.querySelector('#automation-fallback')
 	const menuEditor = document.querySelector('#automation-menu-editor')
 	const saveStatus = document.querySelector('#automation-save-status')
@@ -190,6 +191,7 @@ if (automationForm) {
 	automationEnabled.checked = automationInitial.enabled
 	triggerMode.value = automationInitial.triggerMode
 	triggerKeywordsInput.value = automationInitial.triggerKeywords.join('\n')
+	openingMessageInput.value = automationInitial.openingMessage || ''
 	fallbackInput.value = automationInitial.fallbackText
 
 	function createNodeId() {
@@ -295,7 +297,9 @@ if (automationForm) {
 		legend.textContent = `Tingkat ${depth}`
 		fieldset.append(legend)
 		fieldset.append(makeLabel(
-			'Pertanyaan menu',
+			depth === 1
+				? 'Pertanyaan menu utama'
+				: `Pesan turun tingkat (prompt submenu tingkat ${depth})`,
 			makeTextarea(node.prompt, 2, value => { node.prompt = value })
 		))
 
@@ -343,6 +347,7 @@ if (automationForm) {
 						.map(keyword => keyword.trim())
 						.filter(Boolean),
 					fallbackText: fallbackInput.value,
+					openingMessage: openingMessageInput.value,
 					menu
 				})
 			})
