@@ -110,7 +110,12 @@ test('invalid input sends fallback and refreshes the active session expiry', () 
 test('exit keyword sends the configured closing message and clears the active session', () => {
 	const automation = createAutomation({
 		exitKeyword: ' selesai ',
-		exitMessage: ' Terima kasih, menu ditutup. '
+		exitMessage: ' Terima kasih, menu ditutup. ',
+		menu: {
+			id: 'root',
+			prompt: 'Menu utama',
+			options: [{ label: 'selesai', reply: 'Ini bukan pesan penutup.' }]
+		}
 	})
 	const session = { currentNodeId: automation.menu.id, expiresAt: 11000 }
 	const exited = resolveAutoReply(automation, session, ' SELESAI ', 10000)
@@ -122,6 +127,56 @@ test('exit keyword sends the configured closing message and clears the active se
 	const partialKeyword = resolveAutoReply(automation, session, 'saya mau selesai', 10000)
 	assert.equal(partialKeyword.text, automation.fallbackText)
 	assert.equal(partialKeyword.session.currentNodeId, automation.menu.id)
+})
+
+test('back action returns one level and keeps the menu session active', () => {
+	const automation = createAutomation({
+		menu: {
+			id: 'root',
+			prompt: 'Menu utama',
+			options: [{
+				label: 'Informasi',
+				next: {
+					id: 'child',
+					prompt: 'Menu informasi',
+					options: [{
+						label: 'Detail',
+						next: {
+							id: 'grandchild',
+							prompt: 'Detail informasi',
+							options: [{ label: 'Kembali', back: true }]
+						}
+					}]
+				}
+			}]
+		}
+	})
+	const now = 12000
+	const outcome = resolveAutoReply(
+		automation,
+		{ currentNodeId: 'grandchild', expiresAt: now + 1000 },
+		'KEMBALI',
+		now
+	)
+
+	assert.equal(outcome.text, formatMenu(automation.menu.options[0].next))
+	assert.deepEqual(outcome.session, {
+		currentNodeId: 'child',
+		expiresAt: now + AUTO_REPLY_SESSION_TTL_MS
+	})
+})
+
+test('back action is rejected at the root menu', () => {
+	assert.throws(
+		() => createAutomation({
+			menu: {
+				id: 'root',
+				prompt: 'Menu utama',
+				options: [{ label: 'Kembali', back: true }]
+			}
+		}),
+		{ message: 'Tindakan kembali hanya tersedia di dalam submenu.' }
+	)
 })
 
 test('legacy automation configs receive default exit settings', () => {

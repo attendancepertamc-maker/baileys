@@ -238,40 +238,40 @@ if (automationForm) {
 		labelInput.addEventListener('input', () => { option.label = labelInput.value })
 		card.append(makeLabel('Label pilihan', labelInput))
 
-		if (depth < 3) {
-			const actionSelect = document.createElement('select')
-			for (const [value, text] of [
-				['reply', 'Kirim balasan akhir'],
-				['submenu', 'Buka submenu']
-			]) {
-				const item = document.createElement('option')
-				item.value = value
-				item.textContent = text
-				actionSelect.append(item)
-			}
-			actionSelect.value = option.next ? 'submenu' : 'reply'
-			actionSelect.addEventListener('change', () => {
-				if (actionSelect.value === 'submenu') {
-					delete option.reply
-					option.next = option.next || createMenuNode()
-				} else {
-					delete option.next
-					option.reply = option.reply || ''
-				}
-				renderMenuEditor()
-			})
-			card.append(makeLabel('Tindakan', actionSelect))
-		} else {
-			const depthNote = document.createElement('small')
-			depthNote.textContent = 'Tingkat maksimum: pilihan harus mengirim balasan akhir.'
-			card.append(depthNote)
-			if (option.next) {
-				delete option.next
-				option.reply = ''
-			}
+		const actionSelect = document.createElement('select')
+		const actions = [['reply', 'Kirim balasan akhir']]
+		if (depth < 3) actions.push(['submenu', 'Buka submenu'])
+		if (depth > 1) actions.push(['back', 'Kembali satu tingkat'])
+		for (const [value, text] of actions) {
+			const item = document.createElement('option')
+			item.value = value
+			item.textContent = text
+			actionSelect.append(item)
 		}
+		actionSelect.value = option.back ? 'back' : option.next ? 'submenu' : 'reply'
+		actionSelect.addEventListener('change', () => {
+			if (actionSelect.value === 'submenu') {
+				delete option.back
+				delete option.reply
+				option.next = option.next || createMenuNode()
+			} else if (actionSelect.value === 'back') {
+				delete option.next
+				delete option.reply
+				option.back = true
+			} else {
+				delete option.next
+				delete option.back
+				option.reply = option.reply || ''
+			}
+			renderMenuEditor()
+		})
+		card.append(makeLabel('Tindakan', actionSelect))
 
-		if (option.next) {
+		if (option.back) {
+			const backNote = document.createElement('small')
+			backNote.textContent = `Saat dipilih, bot kembali ke menu tingkat ${depth - 1} dan menampilkan ulang pilihannya.`
+			card.append(backNote)
+		} else if (option.next) {
 			card.append(renderMenuNode(option.next, depth + 1))
 		} else {
 			card.append(makeLabel(

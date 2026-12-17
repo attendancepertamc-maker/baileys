@@ -66,10 +66,18 @@ function validateMenuNode(node, depth, ids) {
 		}
 		labels.add(normalizedLabel)
 
+		const hasBack = option.back === true
 		const hasNext = option.next !== undefined && option.next !== null
 		const hasReply = option.reply !== undefined
-		if (hasNext === hasReply) {
-			throw new AutomationConfigError('Setiap pilihan harus memiliki submenu atau satu balasan akhir.')
+		if (Number(hasBack) + Number(hasNext) + Number(hasReply) !== 1) {
+			throw new AutomationConfigError('Setiap pilihan harus memiliki satu tindakan: submenu, kembali, atau balasan akhir.')
+		}
+
+		if (hasBack) {
+			if (depth === 1) {
+				throw new AutomationConfigError('Tindakan kembali hanya tersedia di dalam submenu.')
+			}
+			return { label, back: true }
 		}
 
 		if (hasNext) {
@@ -170,6 +178,16 @@ export function findMenuNode(menu, nodeId) {
 	return null
 }
 
+function findParentMenuNode(menu, childNodeId) {
+	for (const option of menu.options) {
+		if (!option.next) continue
+		if (option.next.id === childNodeId) return menu
+		const parent = findParentMenuNode(option.next, childNodeId)
+		if (parent) return parent
+	}
+	return null
+}
+
 export function formatMenu(node) {
 	return `${node.prompt}\n\n${node.options
 		.map((option, index) => `${index + 1}. ${option.label}`)
@@ -225,10 +243,10 @@ export function resolveAutoReply(automation, session, text, now = Date.now()) {
 		}
 	}
 
-	const option = matchMenuOption(currentNode, text)
-	if (!option && normalizeText(text) === normalizeText(automation.exitKeyword)) {
+	if (normalizeText(text) === normalizeText(automation.exitKeyword)) {
 		return { action: 'reply', text: automation.exitMessage, clearSession: true }
 	}
+	const option = matchMenuOption(currentNode, text)
 	if (!option) {
 		return {
 			action: 'reply',
@@ -246,6 +264,19 @@ export function resolveAutoReply(automation, session, text, now = Date.now()) {
 			text: formatMenu(option.next),
 			session: {
 				currentNodeId: option.next.id,
+				expiresAt: now + AUTO_REPLY_SESSION_TTL_MS
+			}
+		}
+	}
+
+	if (option.back) {
+		const parentNode = findParentMenuNode(automation.menu, currentNode.id)
+		if (!parentNode) throw new Error('Menu kembali tidak memiliki tingkat induk.')
+		return {
+			action: 'reply',
+			text: formatMenu(parentNode),
+			session: {
+				currentNodeId: parentNode.id,
 				expiresAt: now + AUTO_REPLY_SESSION_TTL_MS
 			}
 		}
