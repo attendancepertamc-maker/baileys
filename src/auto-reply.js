@@ -20,6 +20,8 @@ function mapStoredFlow(row) {
 		triggerMode: row.trigger_mode,
 		triggerKeywords: parseJson(row.trigger_keywords),
 		fallbackText: row.fallback_text,
+		exitKeyword: row.exit_keyword,
+		exitMessage: row.exit_message,
 		menu: parseJson(row.menu_json)
 	})
 }
@@ -37,12 +39,14 @@ export async function saveAutomationConfig(tenantId, input) {
 	const automation = validateAutomationConfig(input)
 	await pool.execute(
 		`INSERT INTO auto_reply_flows
-		 (tenant_id, enabled, trigger_mode, trigger_keywords, fallback_text, menu_json)
-		 VALUES (?, ?, ?, ?, ?, ?)
+		 (tenant_id, enabled, trigger_mode, trigger_keywords, fallback_text, exit_keyword, exit_message, menu_json)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, ?)
 		 ON DUPLICATE KEY UPDATE enabled = VALUES(enabled),
 		 trigger_mode = VALUES(trigger_mode),
 		 trigger_keywords = VALUES(trigger_keywords),
 		 fallback_text = VALUES(fallback_text),
+		 exit_keyword = VALUES(exit_keyword),
+		 exit_message = VALUES(exit_message),
 		 menu_json = VALUES(menu_json)`,
 		[
 			tenantId,
@@ -50,6 +54,8 @@ export async function saveAutomationConfig(tenantId, input) {
 			automation.triggerMode,
 			JSON.stringify(automation.triggerKeywords),
 			automation.fallbackText,
+			automation.exitKeyword,
+			automation.exitMessage,
 			JSON.stringify(automation.menu)
 		]
 	)

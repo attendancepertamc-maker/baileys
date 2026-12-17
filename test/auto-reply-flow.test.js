@@ -107,6 +107,23 @@ test('invalid input sends fallback and refreshes the active session expiry', () 
 	assert.equal(outcome.session.expiresAt, now + AUTO_REPLY_SESSION_TTL_MS)
 })
 
+test('exit keyword sends the configured closing message and clears the active session', () => {
+	const automation = createAutomation({
+		exitKeyword: ' selesai ',
+		exitMessage: ' Terima kasih, menu ditutup. '
+	})
+	const session = { currentNodeId: automation.menu.id, expiresAt: 11000 }
+	const exited = resolveAutoReply(automation, session, ' SELESAI ', 10000)
+
+	assert.equal(exited.action, 'reply')
+	assert.equal(exited.text, 'Terima kasih, menu ditutup.')
+	assert.equal(exited.clearSession, true)
+
+	const partialKeyword = resolveAutoReply(automation, session, 'saya mau selesai', 10000)
+	assert.equal(partialKeyword.text, automation.fallbackText)
+	assert.equal(partialKeyword.session.currentNodeId, automation.menu.id)
+})
+
 test('a trigger phrase during an active menu is handled as the current choice', () => {
 	const automation = createAutomation({ menu: createMenu(1, 3) })
 	const now = 20000

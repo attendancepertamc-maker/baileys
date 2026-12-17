@@ -109,6 +109,9 @@ small { color: #77847d; font-weight: 400; }
 }
 .automation-menu-node { background: #f8faf8; }
 .automation-option { background: #fff; }
+.automation-exit-settings { display: grid; gap: 12px; padding: 16px; border: 1px solid #dfe8e2; border-radius: 10px; background: #f8faf8; }
+.automation-exit-settings h3 { margin: 0; }
+.automation-exit-settings p { margin: 0; }
 .automation-menu-node legend, .automation-option legend {
   padding: 0 6px;
   color: #53625a;

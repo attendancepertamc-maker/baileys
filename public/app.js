@@ -181,6 +181,8 @@ if (automationForm) {
 	const triggerKeywordsField = document.querySelector('#automation-keywords-field')
 	const triggerKeywordsInput = document.querySelector('#automation-trigger-keywords')
 	const fallbackInput = document.querySelector('#automation-fallback')
+	const exitKeywordInput = document.querySelector('#automation-exit-keyword')
+	const exitMessageInput = document.querySelector('#automation-exit-message')
 	const menuEditor = document.querySelector('#automation-menu-editor')
 	const saveStatus = document.querySelector('#automation-save-status')
 	const submitButton = automationForm.querySelector('button[type="submit"]')
@@ -191,6 +193,8 @@ if (automationForm) {
 	triggerMode.value = automationInitial.triggerMode
 	triggerKeywordsInput.value = automationInitial.triggerKeywords.join('\n')
 	fallbackInput.value = automationInitial.fallbackText
+	exitKeywordInput.value = automationInitial.exitKeyword
+	exitMessageInput.value = automationInitial.exitMessage
 
 	function createNodeId() {
 		return globalThis.crypto?.randomUUID?.() ||
@@ -343,6 +347,8 @@ if (automationForm) {
 						.map(keyword => keyword.trim())
 						.filter(Boolean),
 					fallbackText: fallbackInput.value,
+					exitKeyword: exitKeywordInput.value,
+					exitMessage: exitMessageInput.value,
 					menu
 				})
 			})
@@ -350,6 +356,8 @@ if (automationForm) {
 			if (!response.ok) throw new Error(result.error || 'Automasi tidak dapat disimpan.')
 
 			menu = result.automation.menu
+			exitKeywordInput.value = result.automation.exitKeyword
+			exitMessageInput.value = result.automation.exitMessage
 			saveStatus.textContent = 'Automasi berhasil disimpan.'
 			renderMenuEditor()
 		} catch (error) {

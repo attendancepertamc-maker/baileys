@@ -14,4 +14,6 @@ test('database schema uses indexed tenant relationships without foreign keys', a
 	assert.match(schema, /UNIQUE KEY api_keys_hash_unique \(key_hash\)/)
 	assert.match(schema, /KEY api_keys_tenant_active_idx \(tenant_id, revoked_at\)/)
 	assert.match(schema, /CREATE TABLE IF NOT EXISTS auto_reply_flows \(/)
+	assert.match(schema, /exit_keyword VARCHAR\(100\) NOT NULL DEFAULT 'keluar'/)
+	assert.match(schema, /exit_message TEXT NOT NULL/)
 })

@@ -70,7 +70,7 @@
 <section class="card automation-card">
   <p class="eyebrow">AUTOMASI</p>
   <h2>Balas otomatis bertingkat</h2>
-  <p class="muted">Atur satu menu per workspace. Maksimal tiga tingkat, hanya untuk chat pribadi, dan sesi berakhir setelah lima menit tanpa aktivitas. Pesan hanya diproses untuk balasan otomatis dan tidak disimpan; status percakapan sementara berada di memori server.</p>
+  <p class="muted">Atur satu menu per workspace. Maksimal tiga tingkat dan hanya untuk chat pribadi. Pengirim dapat mengakhiri menu dengan keyword keluar pilihan Anda. Pesan tidak disimpan; sesi berakhir setelah lima menit tanpa aktivitas atau server dimulai ulang.</p>
   <form id="automation-form" class="stack">
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
     <label class="checkbox-label">
@@ -90,6 +90,17 @@
     <label>Balasan fallback untuk pilihan yang tidak cocok
       <textarea id="automation-fallback" rows="2" maxlength="4096" required></textarea>
     </label>
+    <div class="automation-exit-settings">
+      <h3>Keluar dari menu</h3>
+      <p class="muted">Pengirim dapat mengetik keyword ini saat berada di menu. Sistem akan mengirim pesan penutup lalu mengakhiri sesi.</p>
+      <label>Keyword keluar
+        <input id="automation-exit-keyword" type="text" maxlength="100" required>
+        <small>Contoh: keluar. Pencocokan tidak membedakan huruf besar/kecil dan harus sama persis.</small>
+      </label>
+      <label>Pesan penutup
+        <textarea id="automation-exit-message" rows="3" maxlength="4096" required></textarea>
+      </label>
+    </div>
     <div>
       <h3>Susunan menu</h3>
       <p class="muted">Pengirim memilih dengan nomor atau label persis. Setiap pilihan membuka submenu atau mengirim balasan akhir.</p>

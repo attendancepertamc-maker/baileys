@@ -2,6 +2,8 @@ export const AUTO_REPLY_SESSION_TTL_MS = 5 * 60 * 1000
 
 const MAX_REPLY_LENGTH = 4096
 const MAX_KEYWORD_LENGTH = 100
+const DEFAULT_EXIT_KEYWORD = 'keluar'
+const DEFAULT_EXIT_MESSAGE = 'Baik, menu ditutup.'
 
 export class AutomationConfigError extends Error {
 	constructor(message) {
@@ -16,6 +18,8 @@ export function createDefaultAutomationConfig() {
 		triggerMode: 'keywords',
 		triggerKeywords: [],
 		fallbackText: 'Pilihan tidak dikenali. Silakan coba lagi.',
+		exitKeyword: DEFAULT_EXIT_KEYWORD,
+		exitMessage: DEFAULT_EXIT_MESSAGE,
 		menu: {
 			id: 'root',
 			prompt: 'Halo! Silakan pilih topik:',
@@ -131,12 +135,24 @@ export function validateAutomationConfig(input) {
 		input.fallbackText.length > MAX_REPLY_LENGTH) {
 		throw new AutomationConfigError('Balasan fallback wajib diisi dan maksimal 4096 karakter.')
 	}
+	if (typeof input.exitKeyword !== 'string' ||
+		!input.exitKeyword.trim() ||
+		input.exitKeyword.length > MAX_KEYWORD_LENGTH) {
+		throw new AutomationConfigError('Keyword keluar wajib diisi dan maksimal 100 karakter.')
+	}
+	if (typeof input.exitMessage !== 'string' ||
+		(input.enabled && !input.exitMessage.trim()) ||
+		input.exitMessage.length > MAX_REPLY_LENGTH) {
+		throw new AutomationConfigError('Pesan penutup wajib diisi dan maksimal 4096 karakter.')
+	}
 
 	return {
 		enabled: input.enabled,
 		triggerMode: input.triggerMode,
 		triggerKeywords,
 		fallbackText: input.fallbackText.trim(),
+		exitKeyword: input.exitKeyword.trim(),
+		exitMessage: input.exitMessage.trim(),
 		menu: validateMenuNode(input.menu, 1, new Set())
 	}
 }
@@ -208,6 +224,9 @@ export function resolveAutoReply(automation, session, text, now = Date.now()) {
 	}
 
 	const option = matchMenuOption(currentNode, text)
+	if (!option && normalizeText(text) === normalizeText(automation.exitKeyword)) {
+		return { action: 'reply', text: automation.exitMessage, clearSession: true }
+	}
 	if (!option) {
 		return {
 			action: 'reply',
