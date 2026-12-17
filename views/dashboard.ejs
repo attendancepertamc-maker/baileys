@@ -90,7 +90,7 @@
   <p>Alamat API: <code>https://wa.rusakparah.web.id/api/messages</code> — satu penerima per request, maksimal 5 request per menit per key.</p>
   <div class="api-help">
     <h3>Cara mengirim pesan dari aplikasi</h3>
-    <p class="muted">Pastikan WhatsApp berstatus <strong>Terhubung</strong> dan API key aktif. Ganti nomor serta isi pesan contoh dengan milik Anda. Jangan bagikan API key atau masukkan ke source code publik.</p>
+    <p class="muted">Pastikan WhatsApp berstatus <strong>Terhubung</strong> dan API key aktif. Semua contoh mengirim API key lewat header <code>Authorization</code> dengan format <code>Bearer API_KEY_ANDA</code>—bukan di URL atau JSON Body. Ganti nomor serta isi pesan contoh dengan milik Anda. Jangan bagikan API key atau masukkan ke source code publik.</p>
     <div class="api-tabs" id="api-example-tabs" role="tablist" aria-label="Contoh penggunaan API">
       <button class="api-tab" id="api-tab-postman" type="button" role="tab" aria-selected="true" aria-controls="api-panel-postman" tabindex="0">Postman</button>
       <button class="api-tab" id="api-tab-javascript" type="button" role="tab" aria-selected="false" aria-controls="api-panel-javascript" tabindex="-1">JavaScript</button>
@@ -108,7 +108,7 @@
 }</code></pre>
     </section>
     <section class="api-tabpanel" id="api-panel-javascript" role="tabpanel" aria-labelledby="api-tab-javascript" tabindex="0" hidden>
-      <p>Contoh untuk Node.js 20+. Atur API key di environment variable <code>WA_PORTAL_API_KEY</code> sebelum menjalankan script.</p>
+      <p>Contoh untuk Node.js 20+. Atur environment variable <code>WA_PORTAL_API_KEY</code> sebelum menjalankan script. Di Windows PowerShell, jalankan <code>$env:WA_PORTAL_API_KEY = 'GANTI_DENGAN_API_KEY_ANDA'</code> di terminal. Baris <code>Authorization: `Bearer ${apiKey}`</code> di bawah yang mengirim key sebagai header.</p>
       <pre class="api-example"><code>const apiKey = process.env.WA_PORTAL_API_KEY
 if (!apiKey) throw new Error('WA_PORTAL_API_KEY belum diatur')
 
@@ -129,7 +129,7 @@ if (!response.ok) throw new Error(result.error || `HTTP ${response.status}`)
 console.log(result)</code></pre>
     </section>
     <section class="api-tabpanel" id="api-panel-powershell" role="tabpanel" aria-labelledby="api-tab-powershell" tabindex="0" hidden>
-      <p>Ganti nilai API key sementara di terminal, lalu jalankan perintah berikut di PowerShell:</p>
+      <p>Ganti placeholder pada perintah pertama dengan API key Anda. Baris <code>Authorization = "Bearer $env:WA_PORTAL_API_KEY"</code> membuat header Authorization dengan format Bearer yang dibutuhkan API.</p>
       <pre class="api-example"><code>$env:WA_PORTAL_API_KEY = 'GANTI_DENGAN_API_KEY_ANDA'
 $headers = @{
   Authorization = "Bearer $env:WA_PORTAL_API_KEY"
