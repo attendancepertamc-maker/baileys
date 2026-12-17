@@ -37,11 +37,11 @@ Posisi menu disimpan per pengirim dan workspace, kedaluwarsa setelah lima menit 
 
 Di dashboard, buat API key terpisah untuk setiap aplikasi dan beri label yang mudah dikenali. Key penuh hanya ditampilkan sekali; simpan di secret manager aplikasi pemanggil. Key dapat dicabut satu per satu dari dashboard. Database hanya menyimpan hash key.
 
-Gunakan `POST /api/messages` pada **host WA Portal** dengan Bearer key. Jika aplikasi pemanggil berjalan di mesin yang sama dengan portal lokal, gunakan `http://localhost:3100/api/messages`. Jika aplikasi pemanggil berjalan di mesin/server lain, deploy portal ke server Node.js yang dapat dijangkau melalui HTTPS dan gunakan URL portal tersebut. Jangan gunakan `localhost` atau domain aplikasi pemanggil kecuali WA Portal memang berjalan/proxy di alamat itu. Setiap key dibatasi 5 request per menit; satu request hanya mengirim ke satu penerima.
+Gunakan `POST https://wa.rusakparah.web.id/api/messages` dengan Bearer API key. Jika menguji portal yang berjalan lokal di komputer yang sama, gunakan `http://localhost:3100/api/messages`. Jangan gunakan URL aplikasi pemanggil; request harus dikirim ke alamat WA Portal. Setiap API key dibatasi 5 request per menit dan satu request hanya mengirim ke satu penerima. Ganti `GANTI_DENGAN_API_KEY_ANDA` pada contoh dengan API key yang dibuat di dashboard.
 
 ```sh
-curl --request POST "$WA_PORTAL_URL/api/messages" \
-  --header "Authorization: Bearer $WA_PORTAL_API_KEY" \
+curl --request POST "https://wa.rusakparah.web.id/api/messages" \
+  --header "Authorization: Bearer GANTI_DENGAN_API_KEY_ANDA" \
   --header "Content-Type: application/json" \
   --data '{"recipient":"+628123456789","body":"Pesan dari aplikasi terintegrasi"}'
 ```
@@ -73,7 +73,7 @@ Workflow `.github/workflows/deploy-gcp.yml` menjalankan `npm test` sebelum deplo
 ### Persiapan VM
 
 - Siapkan VM Compute Engine dengan Node.js 20+, npm, `rsync`, dan PM2. Gunakan SSH user deploy non-root yang dapat menulis ke direktori aplikasi; pastikan Node.js/npm/PM2 tersedia pada login shell user tersebut.
-- Buat direktori aplikasi dan isi file `.env` langsung di VM. Atur kredensial MySQL, `SESSION_SECRET`, `AUTH_ENCRYPTION_KEY`, dan `APP_URL` di sana.
+- Buat direktori aplikasi dan isi file `.env` langsung di VM. Atur kredensial MySQL, `SESSION_SECRET`, `AUTH_ENCRYPTION_KEY`, `APP_URL` (misalnya `https://domain-portal-anda`), dan `NODE_ENV=production` di sana. Dalam mode production aplikasi mempercayai satu hop reverse proxy (`trust proxy: 1`); pastikan proxy meneruskan `X-Forwarded-For` dan `X-Forwarded-Proto` dengan benar.
 - Pastikan VM dapat mengakses MySQL dan port aplikasi tersedia melalui reverse proxy HTTPS.
 - Konfigurasikan PM2 startup sekali untuk SSH user yang sama agar proses dipulihkan setelah reboot (`pm2 startup`, lalu jalankan perintah yang dicetak dan `pm2 save`).
 - Buat key khusus deploy, misalnya dengan `ssh-keygen -t ed25519 -C github-actions-deploy`. Saat diminta passphrase, tekan Enter dua kali agar workflow non-interaktif dapat menggunakannya. Tambahkan file `.pub` ke authorized keys melalui SSH user/OS Login GCP.
