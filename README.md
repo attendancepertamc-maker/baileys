@@ -31,7 +31,7 @@ Portal MVP multi-tenant menggunakan Node.js, Express, EJS, MySQL, dan Baileys. S
 
 Bagian **Automasi** di dashboard mengatur satu menu otomatis untuk setiap workspace. Admin dapat memilih pemicu berupa keyword (dicocokkan sebagai bagian dari pesan tanpa membedakan kapital) atau setiap pesan teks chat pribadi. Pengirim memilih cabang dengan nomor pilihan atau label yang cocok persis. Pilihan dapat membuka submenu hingga maksimal tiga tingkat atau mengirim balasan akhir; input yang tidak cocok menerima fallback yang dikonfigurasi. Selama menu aktif, pengirim dapat mengetik keyword keluar yang dikonfigurasi (default `keluar`, tanpa membedakan kapital, harus cocok persis) untuk mengakhiri alur dan menerima pesan penutup yang ditentukan admin.
 
-Posisi menu disimpan per pengirim dan workspace, kedaluwarsa setelah lima menit tanpa aktivitas, dan diperpanjang oleh pesan berikutnya selama alur berlangsung. Jawaban akhir mengakhiri sesi. Pesan grup, pesan dari akun sendiri, status/broadcast, dan pesan non-teks tidak diproses.
+Posisi menu disimpan per pengirim dan workspace. Aktivitas pesan memperpanjang sesi; sesi berakhir setelah lima menit tanpa aktivitas, keyword keluar, atau jawaban akhir. Sesi disimpan di memori dan hilang saat server dimulai ulang. Pesan grup, pesan dari akun sendiri, status/broadcast, dan pesan non-teks tidak diproses.
 
 ## API integrasi
 
