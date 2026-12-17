@@ -124,6 +124,33 @@ test('exit keyword sends the configured closing message and clears the active se
 	assert.equal(partialKeyword.session.currentNodeId, automation.menu.id)
 })
 
+test('turun tingkat returns to the parent menu and falls back at the root', () => {
+	const automation = createAutomation({ menu: createMenu(1, 3) })
+	const root = automation.menu
+	const child = root.options[0].next
+	const grandchild = child.options[0].next
+	const now = 12000
+
+	const returned = resolveAutoReply(
+		automation,
+		{ currentNodeId: grandchild.id, expiresAt: now + 1000 },
+		'TURUN TINGKAT',
+		now
+	)
+	assert.equal(returned.text, formatMenu(child))
+	assert.equal(returned.session.currentNodeId, child.id)
+	assert.equal(returned.session.expiresAt, now + AUTO_REPLY_SESSION_TTL_MS)
+
+	const atRoot = resolveAutoReply(
+		automation,
+		{ currentNodeId: root.id, expiresAt: now + 1000 },
+		'turun tingkat',
+		now
+	)
+	assert.equal(atRoot.text, automation.fallbackText)
+	assert.equal(atRoot.session.currentNodeId, root.id)
+})
+
 test('legacy automation configs receive default exit settings', () => {
 	const legacyConfig = createDefaultAutomationConfig()
 	delete legacyConfig.exitKeyword
