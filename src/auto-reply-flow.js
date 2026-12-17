@@ -170,17 +170,6 @@ export function findMenuNode(menu, nodeId) {
 	return null
 }
 
-function findParentMenuNode(menu, nodeId, parent = null) {
-	if (menu.id === nodeId) return parent
-	for (const option of menu.options) {
-		if (option.next) {
-			const match = findParentMenuNode(option.next, nodeId, menu)
-			if (match) return match
-		}
-	}
-	return null
-}
-
 export function formatMenu(node) {
 	return `${node.prompt}\n\n${node.options
 		.map((option, index) => `${index + 1}. ${option.label}`)
@@ -236,33 +225,10 @@ export function resolveAutoReply(automation, session, text, now = Date.now()) {
 		}
 	}
 
-	const input = normalizeText(text)
-	if (input === normalizeText(automation.exitKeyword)) {
+	const option = matchMenuOption(currentNode, text)
+	if (!option && normalizeText(text) === normalizeText(automation.exitKeyword)) {
 		return { action: 'reply', text: automation.exitMessage, clearSession: true }
 	}
-	if (input === 'turun tingkat') {
-		const parentNode = findParentMenuNode(automation.menu, currentNode.id)
-		if (!parentNode) {
-			return {
-				action: 'reply',
-				text: automation.fallbackText,
-				session: {
-					currentNodeId: currentNode.id,
-					expiresAt: now + AUTO_REPLY_SESSION_TTL_MS
-				}
-			}
-		}
-		return {
-			action: 'reply',
-			text: formatMenu(parentNode),
-			session: {
-				currentNodeId: parentNode.id,
-				expiresAt: now + AUTO_REPLY_SESSION_TTL_MS
-			}
-		}
-	}
-
-	const option = matchMenuOption(currentNode, text)
 	if (!option) {
 		return {
 			action: 'reply',
